@@ -80,9 +80,9 @@ module LLM
     abstract def import(prompt : MCP::PromptResult, emit = false, & : ChatEvent ->) : Nil
     abstract def call_tools_and_setup_ask(tool_calls : Array(FunctionCall), & : ChatEvent ->) : Int32
     abstract def re_ask(response_schema : ResponseSchema? = nil,
-                         exclude_reasoning_in_history = false,
-                         exclude_reasoning_skip = 0,
-                         & : ChatEvent ->) : Nil
+                        exclude_reasoning_in_history = false,
+                        exclude_reasoning_skip = 0,
+                        & : ChatEvent ->) : Nil
     abstract def ask(content : String,
                      attach : ChatInclusions? = nil,
                      response_schema : ResponseSchema? = nil,
@@ -93,7 +93,7 @@ module LLM
     abstract def fork(from : Chat, exclude_last_turn = false) : Nil
     abstract def interrupt_and_rollback : Bool
     abstract def interrupt_and_cleanup(tool_cancel_message : String = "Execution cancelled by user.",
-                                        final_response : String? = nil) : Bool
+                                       final_response : String? = nil) : Bool
     abstract def save(io : IO | JSON::Builder) : Nil
     abstract def load(io : IO | String) : Nil
     abstract def squish(skip_recent_turns = 0) : Int32
