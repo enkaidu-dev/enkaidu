@@ -3,7 +3,7 @@ require "../../support/enkaidu_session_helpers"
 
 # Mock chat that records `append_last_response_as_prompt` invocations (target
 # chat, prefix, response) and returns a controlled Bool.
-class AppendLastResponseProbeChat < LLM::Chat
+class AppendLastResponseProbeChat < LLM::Context::Legacy::Chat
   getter target_chats = [] of LLM::Chat
   getter prefixes = [] of String
   getter responses = [] of String

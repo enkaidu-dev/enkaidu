@@ -1,6 +1,6 @@
 require "../../spec_helper"
 
-class SchemaPropagationTestChat < LLM::Chat
+class SchemaPropagationTestChat < LLM::Context::Legacy::Chat
   getter reask_schemas = [] of LLM::ResponseSchema?
 
   def post_session(response_schema : LLM::ResponseSchema? = nil,

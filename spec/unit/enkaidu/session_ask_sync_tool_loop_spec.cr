@@ -5,7 +5,7 @@ require "../../support/enkaidu_session_helpers"
 # tool calls: the first `call_tools_and_setup_ask` reports one call (which makes
 # the session `re_ask`), and that first `re_ask` requests a second tool; the
 # second `call_tools_and_setup_ask` reports none, ending the loop.
-class AskSyncToolLoopProbeChat < LLM::Chat
+class AskSyncToolLoopProbeChat < LLM::Context::Legacy::Chat
   getter loop_steps = [] of String
   getter ask_queries = [] of String
   getter ask_schemas = [] of LLM::ResponseSchema?

@@ -11,7 +11,7 @@ class AskSyncRenderProbeRenderer < EnkaiduWiretapTestRenderer
 end
 
 # Mock chat that records how `ask_sync` invokes `chat.ask` and emits no events.
-class AskSyncProbeChat < LLM::Chat
+class AskSyncProbeChat < LLM::Context::Legacy::Chat
   getter ask_contents = [] of String
   getter ask_attach = [] of LLM::ChatInclusions?
   getter ask_schemas = [] of LLM::ResponseSchema?

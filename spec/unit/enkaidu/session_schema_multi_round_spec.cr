@@ -5,7 +5,7 @@ require "../../support/enkaidu_session_helpers"
 # emits the first ToolCallRequested, and each positive
 # `call_tools_and_setup_ask` count triggers a `re_ask` that emits one more
 # ToolCallRequested. The final round reports 0, ending the loop.
-class SchemaMultiRoundProbeChat < LLM::Chat
+class SchemaMultiRoundProbeChat < LLM::Context::Legacy::Chat
   getter loop_steps = [] of String
   getter ask_schemas = [] of LLM::ResponseSchema?
   getter re_ask_schemas = [] of LLM::ResponseSchema?

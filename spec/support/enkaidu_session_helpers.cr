@@ -186,7 +186,7 @@ class InterruptMockSession < EnkaiduWiretapTestSession
   end
 end
 
-class MockChat < LLM::Chat
+class MockChat < LLM::Context::Legacy::Chat
   property? trigger_user_interrupt = false
   property? trigger_tripwire_interrupt = false
   property? trigger_error = false

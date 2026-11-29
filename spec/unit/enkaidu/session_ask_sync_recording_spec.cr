@@ -2,7 +2,7 @@ require "../../spec_helper"
 require "../../support/enkaidu_session_helpers"
 
 # Mock chat that emits a text event followed by a done event from `ask`.
-class AskSyncRecordingProbeChat < LLM::Chat
+class AskSyncRecordingProbeChat < LLM::Context::Legacy::Chat
   TEXT = "recorded text"
 
   getter emitted_events = [] of LLM::ChatEvent

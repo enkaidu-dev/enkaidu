@@ -5,7 +5,7 @@ require "json"
 # Mock chat that fails the query with an unexpected server error instead of
 # yielding any events. `post_session` is a no-op so the class is concrete;
 # `interrupt_and_cleanup` is inherited from `LLM::Chat`.
-class RenderingDefaultsProbeChat < LLM::Chat
+class RenderingDefaultsProbeChat < LLM::Context::Legacy::Chat
   def ask(content : String,
           attach : LLM::ChatInclusions? = nil,
           response_schema : LLM::ResponseSchema? = nil,

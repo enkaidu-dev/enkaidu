@@ -3,7 +3,7 @@ require "../../support/enkaidu_session_helpers"
 
 # Mock chat that records `send_tail` invocations (target chat,
 # num_responses, filter_by_role).
-class TransferTailChatsProbeChat < LLM::Chat
+class TransferTailChatsProbeChat < LLM::Context::Legacy::Chat
   getter target_chats = [] of LLM::Chat
   getter num_responses = [] of Int32
   getter filter_by_roles = [] of String?

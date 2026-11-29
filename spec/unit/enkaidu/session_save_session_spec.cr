@@ -44,7 +44,7 @@ Spectator.describe "Enkaidu::Session save_session" do
 
       # Line 4: Chat history (valid JSON with format and messages keys)
       history = JSON.parse(lines[3])
-      expect(history["format"]).to eq("LLM::History")
+      expect(history["format"]).to eq("LLM::Context::Legacy::History")
       expect(history["messages"]).to eq([] of JSON::Any)
     end
   end

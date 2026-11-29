@@ -1,13 +1,8 @@
 require "http"
 require "json"
 
-require "../../chat"
+require "../../context/legacy/chat"
 require "../../connection"
-require "../../message/message"
-require "../../history"
-require "../../response_schema"
-require "../../protocol_kind"
-require "../../usage"
 
 require "./encoder"
 require "./decoder"
@@ -18,7 +13,7 @@ module LLM::Protocol::Responses
   # contract `post_session` (encode → POST → decode → append); session
   # management and the tool loop live on the base `LLM::Chat`.
   # The request is posted to connection's path.
-  class Chat < LLM::Chat
+  class Chat < LLM::Context::Legacy::Chat
     include Encoder
     include Decoder
 

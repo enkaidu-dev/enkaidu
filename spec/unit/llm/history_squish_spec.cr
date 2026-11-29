@@ -1,13 +1,13 @@
 require "../../spec_helper"
 require "json"
 
-Spectator.describe LLM::History do
+Spectator.describe LLM::Context::Legacy::History do
   describe "#squish_turns" do
     # Build a 2-turn history where turn 1 includes tool calls.
     # Turn 0: MultiContent("First prompt") -> Response("First response")
     # Turn 1: MultiContent("Second prompt") -> Response(tool_calls) -> ToolCall -> Response("Final response")
-    private def build_two_turn_history_with_tools : LLM::History
-      history = LLM::History.new
+    private def build_two_turn_history_with_tools : LLM::Context::Legacy::History
+      history = LLM::Context::Legacy::History.new
       history.append_message(LLM::Message::MultiContent.new("First prompt"))
       history.append_message(LLM::Message::Response.new("First response", nil))
       history.append_message(LLM::Message::MultiContent.new("Second prompt"))
@@ -21,7 +21,7 @@ Spectator.describe LLM::History do
     end
 
     # Collect all messages from a history into an array for inspection.
-    private def collect_messages(history : LLM::History) : Array(LLM::Message)
+    private def collect_messages(history : LLM::Context::Legacy::History) : Array(LLM::Message)
       messages = [] of LLM::Message
       history.each_message(reverse: false) do |msg|
         messages << msg
@@ -107,7 +107,7 @@ Spectator.describe LLM::History do
     end
 
     it "squishes a simple 3-turn history with skip_turns=0" do
-      history = LLM::History.new
+      history = LLM::Context::Legacy::History.new
       history.append_message(LLM::Message::MultiContent.new("A"))
       history.append_message(LLM::Message::Response.new("a", nil))
       history.append_message(LLM::Message::MultiContent.new("B"))
@@ -155,12 +155,12 @@ Spectator.describe LLM::History do
     end
 
     it "returns nil for an empty history" do
-      history = LLM::History.new
+      history = LLM::Context::Legacy::History.new
       expect(history.squish_turns(skip_turns: 0)).to be_nil
     end
 
     it "squishes a single turn with skip_turns=0, keeping the MultiContent and Response" do
-      history = LLM::History.new
+      history = LLM::Context::Legacy::History.new
       history.append_message(LLM::Message::MultiContent.new("Only"))
       history.append_message(LLM::Message::Response.new("Only response", nil))
 

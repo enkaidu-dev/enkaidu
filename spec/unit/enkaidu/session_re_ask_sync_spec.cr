@@ -3,7 +3,7 @@ require "../../support/enkaidu_session_helpers"
 
 # Mock chat that records `re_ask` invocations (schema + exclude flags) and
 # emits a text event followed by a done event.
-class ReAskSyncProbeChat < LLM::Chat
+class ReAskSyncProbeChat < LLM::Context::Legacy::Chat
   TEXT = "re-asked text"
 
   getter re_ask_schemas = [] of LLM::ResponseSchema?

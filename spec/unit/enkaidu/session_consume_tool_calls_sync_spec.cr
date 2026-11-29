@@ -6,7 +6,7 @@ require "../../support/enkaidu_session_helpers"
 # first two rounds (so the session calls `chat.re_ask`) and 0 on the third
 # (which ends the loop). Each `re_ask` emits a ToolCallRequested event, which
 # the session collects into the next round's `tools`.
-class ConsumeToolCallsProbeChat < LLM::Chat
+class ConsumeToolCallsProbeChat < LLM::Context::Legacy::Chat
   getter call_tools_invocations = 0
   getter call_tools_rounds = [] of Array(LLM::FunctionCall)
   getter re_ask_count = 0

@@ -13,7 +13,7 @@ end
 # turn 1 includes a tool call round-trip, so squishing actually
 # removes intermediate messages.
 def two_turn_history_json : String
-  history = LLM::History.new
+  history = LLM::Context::Legacy::History.new
   # Turn 0: simple user/assistant
   history.append_message(LLM::Message::MultiContent.new("First prompt"))
   history.append_message(LLM::Message::Response.new("First response", nil))

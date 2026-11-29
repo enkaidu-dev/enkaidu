@@ -3,7 +3,7 @@ require "../../support/enkaidu_session_helpers"
 
 # Mock chat that records `append_conversations` invocations (target chat,
 # conversation selector) and returns a controlled Bool.
-class AppendConversationsProbeChat < LLM::Chat
+class AppendConversationsProbeChat < LLM::Context::Legacy::Chat
   getter target_chats = [] of LLM::Chat
   getter selectors = [] of LLM::Conversation
   property result = true

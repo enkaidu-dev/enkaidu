@@ -2,7 +2,7 @@ require "../../spec_helper"
 require "../../support/enkaidu_session_helpers"
 
 # Mock chat that records how `ask_sync` invokes `chat.ask` and emits no events.
-class AskSyncAttachmentsProbeChat < LLM::Chat
+class AskSyncAttachmentsProbeChat < LLM::Context::Legacy::Chat
   getter ask_contents = [] of String
   getter ask_attach = [] of LLM::ChatInclusions?
   getter ask_schemas = [] of LLM::ResponseSchema?
