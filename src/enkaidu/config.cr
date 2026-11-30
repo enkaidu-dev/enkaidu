@@ -47,6 +47,8 @@ module Enkaidu
         getter read_write_paths = [] of String
         # Allow these env variables through into the Cordon
         getter allow_env = {} of String => String
+        # Allow GPU from inside Cordon
+        getter_with_presence? allow_gpu, false
 
         def initialize; end
       end
@@ -64,9 +66,19 @@ module Enkaidu
           getter shared_cache_path : String
         end
 
+        class UsingCUDA < ConfigSerializable
+          getter cuda_path : String
+        end
+
         # If using brew, enable this so we can enable access to commands
         # within brew's environment
         getter? using_brew = false
+
+        # Enable this to access platform / OS system development tools inside Cordon
+        getter? using_system_dev = false
+
+        # Enable this to access CUDA inside Cordon
+        getter using_cuda : (Bool | UsingCUDA)? = nil
 
         # If using ruby, set to true unless using a toolchain manager; in latter
         # case use a map with `path` property to point to your ruby executable
