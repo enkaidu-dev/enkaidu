@@ -95,7 +95,7 @@ module Tools::TextEditing
           end
 
           total = 0
-          File.each_line(resolved_path, chomp: false) { |line| total += 1 }
+          File.each_line(resolved_path, chomp: false) { total += 1 }
 
           abs_start = start_line.negative? ? total + start_line + 1 : start_line
           abs_end =
