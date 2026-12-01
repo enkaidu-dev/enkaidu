@@ -93,6 +93,109 @@ Spectator.describe Tools::TextEditing::ReadTextFileTool do
     end
   end
 
+  # ---- Tail-like scenarios (negative indices) ----
+  context "reads the last N lines using a negative start index" do
+    let(:original_content) { "line 1\nline 2\nline 3\nline 4\n" }
+    before { File.write(file_path, original_content) }
+
+    it "returns the last 3 lines with [-3, -1]" do
+      args = {
+        "path"            => file_path,
+        "line_numbers" => false,
+        "line_range"           => [-3, -1],
+      }
+      result_json = runner.execute(JSON.parse(args.to_json))
+      result = JSON.parse(result_json).as_h
+
+      expect(result["error"]?).to be_nil
+      expect(result["content"].as_s).to eq("line 2\nline 3\nline 4\n")
+    end
+
+    it "includes absolute line numbers with a negative start" do
+      args = {
+        "path"            => file_path,
+        "line_numbers" => true,
+        "line_range"           => [-2, -1],
+      }
+      result_json = runner.execute(JSON.parse(args.to_json))
+      result = JSON.parse(result_json).as_h
+
+      expect(result["error"]?).to be_nil
+      lines = result["content"].as_s.split("\n")
+      expect(lines.size).to eq(3) # 2 lines + trailing empty
+      expect(lines[0]).to match(/^\s*3\tline 3/)
+      expect(lines[1]).to match(/^\s*4\tline 4/)
+    end
+
+    it "clamps to the entire file when N exceeds the line count" do
+      args = {
+        "path"            => file_path,
+        "line_numbers" => false,
+        "line_range"           => [-10, -1],
+      }
+      result_json = runner.execute(JSON.parse(args.to_json))
+      result = JSON.parse(result_json).as_h
+
+      expect(result["error"]?).to be_nil
+      expect(result["content"].as_s).to eq(original_content)
+    end
+  end
+
+  context "fails when the file exceeds the max size for line counting" do
+    let(:original_content) { "x" * 200 + "\n" }
+    before { File.write(file_path, original_content) }
+
+    it "returns an error when the file is larger than the configured limit" do
+      runner.max_count_file_size = 50
+      args = {
+        "path"            => file_path,
+        "line_numbers" => false,
+        "line_range"           => [-2, -1],
+      }
+      result_json = runner.execute(JSON.parse(args.to_json))
+      result = JSON.parse(result_json).as_h
+
+      expect(result["error"]).not_to be_nil
+      expect(result["error"].as_s).to match(/File is too large to count lines/)
+    end
+  end
+
+  context "reads a range with a positive start and a negative end (other than -1)" do
+    let(:original_content) { "a\nb\nc\nd\ne\n" }
+    before { File.write(file_path, original_content) }
+
+    it "returns lines 2 through 4 with [2, -2]" do
+      args = {
+        "path"            => file_path,
+        "line_numbers" => false,
+        "line_range"           => [2, -2],
+      }
+      result_json = runner.execute(JSON.parse(args.to_json))
+      result = JSON.parse(result_json).as_h
+
+      expect(result["error"]?).to be_nil
+      expect(result["content"].as_s).to eq("b\nc\nd\n")
+    end
+  end
+
+  context "returns an empty string for an impossible range" do
+    let(:original_content) { "a\nb\nc\n" }
+    before { File.write(file_path, original_content) }
+
+    it "returns empty content when start is after end" do
+      args = {
+        "path"            => file_path,
+        "line_numbers" => false,
+        "line_range"           => [-1, 1],
+      }
+      result_json = runner.execute(JSON.parse(args.to_json))
+      result = JSON.parse(result_json).as_h
+
+      expect(result["error"]?).to be_nil
+      expect(result["content"].as_s).to eq("")
+    end
+  end
+
   # ---- Error handling scenarios ----
   context "fails when file_path is not provided" do
     it "returns an error" do

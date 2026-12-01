@@ -15,7 +15,7 @@ module Tools::TextEditing
 
     # Provide a description for the tool
     description "Read the contents of a text file within the current directory. " \
-                "Read the entire file or a specific range of lines."
+                "Read the entire file, a specific range of lines, or the last N lines (like `tail`)."
 
     # Define the acceptable parameter using the `param` method
     param PARAM_PATH, type: Param::Type::Str, required: true,
@@ -23,15 +23,24 @@ module Tools::TextEditing
     param PARAM_LINE_NUMBERS, type: Param::Type::Bool, required: false,
       description: "Optional. Set to true to include line numbers, like `cat -n`. Defaults to false."
     param PARAM_LINE_RANGE, type: Param::Type::Arr, required: false,
-      description: "Optional. An array of two integers specifying the start and end line numbers to view." \
-                   "Line numbers are 1-indexed, and -1 for the end line means read to the end of the file." \
-                   "Defaults to [1, -1] for entire file."
+      description: "Optional. An array of two integers [start, end] specifying which lines to read. " \
+                   "Line numbers are 1-indexed. Negative values count from the end of the file " \
+                   "(-1 is the last line, -2 is the second-to-last, etc.), e.g. [-10, -1] returns the last 10 lines " \
+                   "(similar to `tail -10`). Defaults to [1, -1] for the entire file."
 
     runner Runner
 
     # The Runner class executes the function
     class Runner < LLM::Function::Runner
       include FileHelper
+
+      MAX_COUNT_FILE_SIZE = 1_073_741_824i64 # 1 GiB
+
+      @max_count_file_size : Int64 = MAX_COUNT_FILE_SIZE
+
+      def max_count_file_size=(value : Int64)
+        @max_count_file_size = value
+      end
 
       # ameba:disable Metrics/CyclomaticComplexity: Clear without splitting up
       def execute(args : JSON::Any) : String
@@ -66,22 +75,55 @@ module Tools::TextEditing
         end
       end
 
+      # ameba:disable Metrics/CyclomaticComplexity: Clear without splitting up
       private def read_text_file(resolved_path, line_numbers : Bool, line_range)
-        if !line_numbers && line_range == [1, -1]
-          # whole file, no line numbers.
-          File.read(resolved_path)
-        else
-          # line numbers and/or partial file
-          String.build do |io|
-            start_line = line_range.first
-            end_line = line_range.last
-            line_no = 0
-            File.each_line(resolved_path, chomp: false) do |line|
-              line_no += 1
-              if line_no >= start_line && (end_line.negative? || line_no <= end_line)
-                io.printf("%6d\t", line_no) if line_numbers
-                io << line # un-chomped line includes EOL
-              end
+        start_line = line_range.first
+        end_line = line_range.last
+
+        # Fast path: whole file, no line numbers.
+        if !line_numbers && start_line == 1 && end_line == -1
+          return File.read(resolved_path)
+        end
+
+        # Negative indices (other than -1 for end meaning "to end") require the total line count.
+        needs_counting = start_line.negative? || (end_line.negative? && end_line != -1)
+
+        if needs_counting
+          file_size = File.size(resolved_path)
+          if file_size > @max_count_file_size
+            raise "File is too large to count lines (#{file_size} bytes exceeds limit of #{@max_count_file_size} bytes)"
+          end
+
+          total = 0
+          File.each_line(resolved_path, chomp: false) { |line| total += 1 }
+
+          abs_start = start_line.negative? ? total + start_line + 1 : start_line
+          abs_end =
+            if end_line == -1
+              total
+            elsif end_line.negative?
+              total + end_line + 1
+            else
+              end_line
+            end
+          abs_start = 1 if abs_start < 1
+          abs_end = total if abs_end > total
+          abs_end = 0 if abs_end < 1
+
+          return "" if abs_start > abs_end
+
+          start_line = abs_start
+          end_line = abs_end
+        end
+
+        # Streaming path: positive start, end is either positive or -1 ("to end").
+        String.build do |io|
+          line_no = 0
+          File.each_line(resolved_path, chomp: false) do |line|
+            line_no += 1
+            if line_no >= start_line && (end_line == -1 || line_no <= end_line)
+              io.printf("%6d\t", line_no) if line_numbers
+              io << line
             end
           end
         end
