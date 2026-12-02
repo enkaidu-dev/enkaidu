@@ -82,6 +82,10 @@ class EnkaiduWiretapTestSession < Enkaidu::Session
   def install_tool(tool : LLM::Function) : Nil
     chat.with_tool(tool)
   end
+
+  def system_message : String?
+    chat.system_message
+  end
 end
 
 class EnkaiduUniqueModelTestOptions < Enkaidu::SessionOptions
@@ -100,6 +104,8 @@ class EnkaiduUniqueModelTestOptions < Enkaidu::SessionOptions
 
   def initialize(@renderer : Enkaidu::SessionRenderer, yaml : String)
     @config = Enkaidu::Config.from_yaml(yaml)
+    # Mirror production: migrate deprecated `auto_load` into `session`
+    @config.migrate_auto_load_to_session(@renderer)
   end
 
   def renderer : Enkaidu::SessionRenderer
@@ -180,7 +186,7 @@ class InterruptMockSession < EnkaiduWiretapTestSession
   end
 end
 
-class MockChat < LLM::Chat
+class MockChat < LLM::Context::Legacy::Chat
   property? trigger_user_interrupt = false
   property? trigger_tripwire_interrupt = false
   property? trigger_error = false

@@ -1,14 +1,13 @@
 require "http"
 
-require "../../chat"
+require "../../context/legacy/chat"
 require "../../message/message"
-require "../../history"
 
 require "./encoder"
 require "./function_call_builder"
 
 module LLM::Protocol::ChatCompletions
-  class Chat < LLM::Chat
+  class Chat < LLM::Context::Legacy::Chat
     include Encoder
 
     @conn : Connection

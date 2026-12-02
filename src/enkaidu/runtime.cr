@@ -122,6 +122,12 @@ module Enkaidu
         if cordon_policy.allow_network_present?
           policy.allow_network = cordon_policy.allow_network?
         end
+        if cordon_policy.allow_gpu_present?
+          policy.allow_gpu = cordon_policy.allow_gpu?
+        end
+        cordon_policy.allow_env.each do |name, value|
+          policy.env[name] = value
+        end
       end
 
       # Pull in system preset
@@ -129,30 +135,55 @@ module Enkaidu
 
       # Pull in additional presets based on environment options
       if ws = cordon_config.workspace
-        if using_brew = ws.using_brew?
-          policy = policy.merge(Cordon::Preset::Brew.for_current_platform)
-        end
-
-        if using_ruby = ws.using_ruby
-          if ruby_policy = cordon_ruby_policy(using_ruby, using_brew)
-            policy = policy.merge(ruby_policy)
-          end
-        end
-
-        if using_python = ws.using_python
-          if py_policy = cordon_python_policy(using_python, using_brew)
-            policy = policy.merge(py_policy)
-          end
-        end
-
-        if using_crystal = ws.using_crystal
-          if cr_policy = cordon_cr_policy(using_crystal, using_brew)
-            policy = policy.merge(cr_policy)
-          end
-        end
+        policy = cordon_workspace_policies(ws, policy)
       end
 
       # Done
+      policy
+    end
+
+    private def cordon_workspace_policies(ws, policy)
+      if using_brew = ws.using_brew?
+        policy = policy.merge(Cordon::Preset::Brew.for_current_platform)
+      end
+
+      # Order matters
+
+      # 1. Keep Crystal deps first
+      if using_crystal = ws.using_crystal
+        if cr_policy = cordon_cr_policy(using_crystal, using_brew)
+          policy = policy.merge(cr_policy)
+        end
+      end
+
+      # 2. Then Ruby
+      if using_ruby = ws.using_ruby
+        if ruby_policy = cordon_ruby_policy(using_ruby, using_brew)
+          policy = policy.merge(ruby_policy)
+        end
+      end
+
+      # 3. System development
+      if ws.using_system_dev?
+        if system_dev_policy = Cordon::Preset::SystemDev.for_current_platform
+          policy = policy.merge(system_dev_policy)
+        end
+      end
+
+      # 4. CUDA
+      if using_cuda = ws.using_cuda
+        if cuda_policy = cordon_cuda_policy(using_cuda)
+          policy = policy.merge(cuda_policy)
+        end
+      end
+
+      # Keep this last
+      if using_python = ws.using_python
+        if py_policy = cordon_python_policy(using_python, using_brew)
+          policy = policy.merge(py_policy)
+        end
+      end
+
       policy
     end
 
@@ -160,6 +191,15 @@ module Enkaidu
       dir = File.tempname(prefix, nil)
       Dir.mkdir(dir, 0o700)
       dir
+    end
+
+    private def cordon_cuda_policy(using_cuda)
+      case using_cuda
+      when true
+        Cordon::Preset::Cuda.for_root
+      when Config::Cordon::Workspace::UsingCUDA
+        Cordon::Preset::Cuda.for_root(using_cuda.cuda_path)
+      end
     end
 
     private def cordon_cr_policy(using_crystal, using_brew)
@@ -178,9 +218,10 @@ module Enkaidu
     private def cordon_ruby_policy(using_ruby, using_brew)
       case using_ruby
       when true
-        Cordon::Preset::Ruby.for_current_platform(with_brew: using_brew)
       when Config::Cordon::Workspace::UsingRuby
-        Cordon::Preset::Ruby.for_executable(using_ruby.ruby_path)
+        Cordon::Preset::Ruby.for_executable(using_ruby.ruby_path,
+          gem_home: ENV["GEM_HOME"]?,
+          gem_path: ENV["GEM_PATH"]?)
       end
     end
 
