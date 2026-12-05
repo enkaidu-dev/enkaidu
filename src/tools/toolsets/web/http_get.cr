@@ -39,7 +39,7 @@ module Tools::Web
       def initialize(@func); end
 
       def ask_user_permission(url)
-        func.renderer.user_permission_question(
+        func.renderer.ask_permission(
           description: "The agent's AI model wants to fetch the following URL.",
           subject: url.to_s
         )

@@ -98,7 +98,7 @@ module Enkaidu
 
     # Returns CordonHow for how commands should run cordoned off
     def run_with_cordon : CordonHow
-      config = runtime.options.config
+      config = context.config
       case config.cordon!.mode
       when ProfileConfig::Cordon::Mode::COMMANDS
         # In Command mode, though, use readonly? flag to decide
@@ -121,7 +121,7 @@ module Enkaidu
       when String        then [value]
       else
         if env_fallback && (from_env = ENV[env_fallback]?.try(&.split(" ")))
-          runtime.renderer.warning_with("Env var `#{env_fallback}` for #{TOOL_NAME} is deprecated. Use tool settings property `#{name}` instead.")
+          context.renderer.warning_with("Env var `#{env_fallback}` for #{TOOL_NAME} is deprecated. Use tool settings property `#{name}` instead.")
           from_env
         else
           [] of String
@@ -289,7 +289,7 @@ module Enkaidu
           end
           policy.working_dir = Dir.current
         end
-        if runtime_policy = func.runtime.cordon_policy
+        if runtime_policy = func.context.cordon_policy
           cmd_policy = cmd_policy.merge(runtime_policy)
           # Allow network access IF cordon policy allows networking AND cmd matches the network allowed list
           cmd_policy.allow_network = runtime_policy.allow_network? && network_access_allowed?(cmd)
@@ -349,7 +349,7 @@ module Enkaidu
                    }
                  end
 
-        func.runtime.renderer.user_confirm_security_question?(
+        func.context.renderer.ask_confirmation?(
           description: "The agent's AI model wants to run the following system command#{has_restricted || ""}",
           subject: command,
           banner: banner
@@ -375,7 +375,7 @@ module Enkaidu
           rescue ex
             # If writing failes then warn user and proceed to return content (truncated if needed)
             # with a message explaining
-            func.runtime.renderer.warning_with("Unable to save as file, ignoring: #{ex}")
+            func.context.renderer.warning_with("Unable to save as file, ignoring: #{ex}")
             save_as_error = ex
           end
         end

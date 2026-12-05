@@ -41,7 +41,7 @@ module Enkaidu
 
         return error_response("Number of keys and values must be the same.") if keys.size != values.size
 
-        global_state = func.runtime.session_manager.global_state
+        global_state = func.context.global_state
         keys.each_with_index do |key, i|
           value = values[i]
           global_state.set(namespace, key, value)

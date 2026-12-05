@@ -1,4 +1,5 @@
 require "./session_stack"
+require "./scoped_renderer"
 
 require "../sucre/key_value_store"
 
@@ -15,6 +16,9 @@ module Enkaidu
 
     # Maintain a global key/value state in memory
     getter global_state : KeyValueStore::InMemory
+
+    # Coordinates interactive user prompts across sub-agents
+    getter prompt_mutex = Mutex.new
 
     # The app / runtime can inject tools that are available to all sessions
     protected getter injected_tools = [] of LLM::LocalFunction
@@ -91,12 +95,20 @@ module Enkaidu
     # Push a session in current stack, make a query, and then extract the session outline
     # before popping the session. Return the extracted session as a JSON string,
     # or `nil` on error. Track when it's a sub-agent so we can report how many sub-agents are nested
-    def ask_forked_session(query : String, keep_history = false, exclude_last_turn = false, sub_agent = false) : String?
+    def ask_forked_session(query : String, keep_history = false, exclude_last_turn = false,
+                           sub_agent = false,
+                           render_mode : ScopedRenderer::Mode = ScopedRenderer::Mode::Passthrough) : String?
       stack = current
+      fork_renderer = if sub_agent
+                        ScopedRenderer.new(parent: stack.session.renderer,
+                          mode: render_mode,
+                          prompt_mutex: @prompt_mutex)
+                      end
       stack.push_session(keep_history: keep_history,
         keep_tools: true, keep_prompts: true,
         exclude_last_turn: exclude_last_turn,
-        sub_agent: sub_agent)
+        sub_agent: sub_agent,
+        renderer: fork_renderer)
       session = stack.session
       session.renderer.session_pushed(depth: stack.depth, keep_history: keep_history,
         keep_tools: true, keep_prompts: true)

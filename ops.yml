@@ -78,6 +78,10 @@ actions:
   test:
     command: crystal spec -Dtest
     description: Run all tests (spectator)
+  format:
+    command: crystal tool format src/
+    description: Run Crystal source linter (ameba)
+    alias: fmt
   just-run-debug:
     alias: jrun
     description: Just run the debug build; assume `ops build` was run already.

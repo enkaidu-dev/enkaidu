@@ -71,19 +71,25 @@ module Enkaidu
 
       # Inject system tools based on session configuration
       if session_config = options.config.session
+        tool_context = ToolContext.new(
+          renderer: renderer,
+          config: options.config,
+          session_manager: session_manager,
+          cordon_policy: cordon_policy,
+        )
         if session_config.allow_tool_discovery?
-          session_manager.inject_function ListInstallableTools.new(self)
-          session_manager.inject_function InstallToolsFunction.new(self)
+          session_manager.inject_function ListInstallableTools.new(tool_context)
+          session_manager.inject_function InstallToolsFunction.new(tool_context)
         end
         if session_config.allow_sub_agents?
-          session_manager.inject_function SubAgentPromptFunction.new(self)
+          session_manager.inject_function SubAgentPromptFunction.new(tool_context)
         end
         if session_config.allow_global_state?
-          session_manager.inject_function GlobalStateGetFunction.new(self)
-          session_manager.inject_function GlobalStateSetFunction.new(self)
+          session_manager.inject_function GlobalStateGetFunction.new(tool_context)
+          session_manager.inject_function GlobalStateSetFunction.new(tool_context)
         end
         if session_config.allow_shell_commands?
-          session_manager.inject_function ShellCommandFunction.new(self)
+          session_manager.inject_function ShellCommandFunction.new(tool_context)
         end
       end
 

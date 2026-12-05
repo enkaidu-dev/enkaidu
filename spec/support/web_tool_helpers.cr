@@ -18,74 +18,22 @@ class WebToolTestRenderer < Enkaidu::SessionRenderer
     @permission_response = Enkaidu::SessionRenderer::Permission.new(approved: false, remember: false),
   ); end
 
-  def info_with(message, help = nil, markdown = false); end
+  def emit(event : Enkaidu::RenderEvent) : Nil; end
 
-  def warning_with(message, help = nil, markdown = false); end
-
-  def error_with(message, help = nil, markdown = false); end
-
-  def respond_with(message, help = nil, markdown = false); end
-
-  def user_query_text(query, via_query_queue = false); end
-
-  def user_query_image_url(url); end
-
-  def user_permission_question(description, subject,
-                               caution : String? = nil, banner : Enkaidu::SessionRenderer::Banner? = nil) : Enkaidu::SessionRenderer::Permission
+  def ask_permission(description, subject,
+                     caution : String? = nil, banner : Enkaidu::SessionRenderer::Banner? = nil) : Enkaidu::SessionRenderer::Permission
     @permission_questions << subject.to_s
     @permission_response
   end
 
-  def user_confirm_security_question?(description, subject,
-                                      banner : NamedTuple(safe: Bool, message: String)? = nil) : Bool
+  def ask_confirmation?(description, subject,
+                        banner : NamedTuple(safe: Bool, message: String)? = nil) : Bool
     true
   end
 
-  def user_prompt_ask_input(prompt : Enkaidu::TemplatePrompt, params : Hash? = nil) : Hash(String, String)
+  def ask_inputs(prompt : Enkaidu::TemplatePrompt | Enkaidu::MCPPrompt, params : Hash? = nil) : Hash(String, String)
     {} of String => String
   end
-
-  def time_elapsed(duration : Time::Span, label : String? = nil) : Nil; end
-
-  def session_reset(old_session : Enkaidu::Session, new_session : Enkaidu::Session) : Nil; end
-
-  def session_pushed(depth, keep_tools, keep_prompts, keep_history) : Nil; end
-
-  def session_popped(depth) : Nil; end
-
-  def session_stack_new(name) : Nil; end
-
-  def session_stack_changed(name) : Nil; end
-
-  def llm_tool_call(name, args) : Nil; end
-
-  def llm_text(text, reasoning : Bool, starting : Bool = false, ending : Bool = false) : Nil; end
-
-  def llm_text_block(text, reasoning : Bool) : Nil; end
-
-  def llm_image_url(url) : Nil; end
-
-  def llm_error(err, message : String? = nil) : Nil; end
-
-  def mcp_initialized(uri) : Nil; end
-
-  def mcp_tools_found(count) : Nil; end
-
-  def mcp_tool_ready(function) : Nil; end
-
-  def mcp_prompts_found(count) : Nil; end
-
-  def mcp_prompt_ready(prompt) : Nil; end
-
-  def mcp_prompt_ask_input(prompt, params : Hash? = nil) : Hash(String, String)
-    {} of String => String
-  end
-
-  def mcp_calling_tool(uri, name, args) : Nil; end
-
-  def mcp_calling_tool_result(uri, name, result) : Nil; end
-
-  def mcp_error(ex) : Nil; end
 end
 
 # A canned HTTP response for exercising response-handling methods
