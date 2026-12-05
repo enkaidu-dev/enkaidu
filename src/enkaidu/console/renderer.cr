@@ -10,12 +10,31 @@ module Enkaidu::Console
   # This class is responsible for rendering console outputs.
   class Renderer < SessionRenderer
     include StyleApplicator
-
-    property? quiet = false
+    include Markdown
 
     private getter progress : Progress = Progress.new("Engaging")
 
-    private getter term_scroll_region = Termify::ScrollRegion.new(Termify.terminal, 5)
+    private def prompter
+      @prompter ||= Prompter.new(self)
+    end
+
+    def ask_permission(description,
+                       subject : String | Array(String),
+                       caution : String? = nil,
+                       banner : Banner? = nil) : Permission
+      prompter.ask_permission(description, subject, caution, banner)
+    end
+
+    def ask_confirmation?(description, subject : String | Array(String),
+                          banner : NamedTuple(safe: Bool, message: String)? = nil) : Bool
+      prompter.ask_confirmation?(description, subject, banner)
+    end
+
+    def ask_inputs(prompt : TemplatePrompt | MCPPrompt, params : Hash? = nil) : Hash(String, String)
+      prompter.ask_inputs(prompt, params)
+    end
+
+    protected getter term_scroll_region = Termify::ScrollRegion.new(Termify.terminal, 5)
 
     # Call when exiting Enkaidu, especially on interrupts, to clean
     # up interim terminal state
@@ -26,8 +45,8 @@ module Enkaidu::Console
     def emit(event : RenderEvent)
       case event
       in InfoEvent                 then render_info_with(event.message, event.help, event.markdown?)
-      in WarningEvent              then render_warning_with(event.message, event.help, event.markdown?)
-      in ErrorEvent                then render_error_with(event.message, event.help, event.markdown?)
+      in WarningEvent              then render_alert(:warning_tag, :warning, "WARN", event.message, event.help, event.markdown?)
+      in ErrorEvent                then render_alert(:error_tag, :error, "ERROR", event.message, event.help, event.markdown?)
       in RespondEvent              then render_respond_with(event.message, event.help, event.markdown?)
       in UserQueryTextEvent        then render_user_query_text(event.query, event.via_query_queue?)
       in UserQueryImageUrlEvent    then render_user_query_image_url(event.url)
@@ -43,68 +62,14 @@ module Enkaidu::Console
       in LlmImageUrlEvent          then render_llm_image_url(event.url)
       in LlmErrorEvent             then render_llm_error(event.err, event.message)
       in McpInitializedEvent       then render_mcp_initialized(event.uri)
-      in McpToolsFoundEvent        then render_mcp_tools_found(event.count)
-      in McpToolReadyEvent         then render_mcp_tool_ready(event.function)
-      in McpPromptsFoundEvent      then render_mcp_prompts_found(event.count)
-      in McpPromptReadyEvent       then render_mcp_prompt_ready(event.prompt)
+      in McpToolsFoundEvent        then render_mcp_items_found("tools", event.count)
+      in McpToolReadyEvent         then render_mcp_item_ready("function", event.function)
+      in McpPromptsFoundEvent      then render_mcp_items_found("prompts", event.count)
+      in McpPromptReadyEvent       then render_mcp_item_ready("prompt", event.prompt)
       in McpCallingToolEvent       then render_mcp_calling_tool(event.uri, event.name, event.args)
       in McpCallingToolResultEvent then render_mcp_calling_tool_result(event.uri, event.name, event.result)
       in McpErrorEvent             then render_mcp_error(event.ex)
       end
-    end
-
-    # Internal input for prompt args
-    private def input
-      @input ||= InputReader.new("> ", styler: self)
-    end
-
-    private macro mdr_heading_style(prefix = "", underline = false)
-      {
-        bold: true,
-        underline: {{ underline }},
-        {% unless prefix.empty? %}
-        line_prefix: "#{{{ prefix }}} ".colorize(:dark_gray).to_s,
-        {% end %}
-        newline_before: true, newline_after: true,
-      }
-    end
-
-    # Markdown rendering stylesheet for use with Termify
-    MDR_STYLESHEET = Termify::Markdown::Stylesheet.new(
-      {
-        :h1          => mdr_heading_style(prefix: "#"),
-        :h2          => mdr_heading_style(prefix: "##"),
-        :h3          => mdr_heading_style(prefix: "###"),
-        :h4          => mdr_heading_style(prefix: "####"),
-        :h5          => mdr_heading_style(prefix: "----"),
-        :h6          => mdr_heading_style(underline: true),
-        "code_block" => {
-          highlight_theme: "catppuccin-macchiato",
-        },
-        :code_inline => {fg: "cyan"},
-        :html_tag    => {dim: true},
-        :block_html  => {dim: true},
-        :table       => {fg: "white"},
-        :block_quote => {
-          line_prefix: "▌ ",
-          newline_before: true, newline_after: true,
-        },
-      },
-      # Pick up styles for those elements we don't define
-      merge: Termify::Markdown::Stylesheet.default
-    )
-
-    # Render Markdown to string using Termify
-    def markdown_to_term(text)
-      String.build do |str_io|
-        Termify.render_markdown(str_io, style_sheet: MDR_STYLESHEET) do |io|
-          io << text.to_s
-        end
-      end
-    end
-
-    private def prepare_text(help, markdown)
-      markdown ? markdown_to_term(help.to_s) : help
     end
 
     private def err_puts_text(help, markdown)
@@ -119,24 +84,13 @@ module Enkaidu::Console
       puts prepare_text(help, markdown)
     end
 
-    private def render_info_with(message, help = nil, markdown = false)
-      return if quiet?
-      STDERR.print fmt(:info_tag, "INFO"), " "
-      STDERR.puts fmt(:info, message)
-      return unless help
-      err_puts_text help, markdown
+    protected def render_info_with(message, help = nil, markdown = false)
+      render_alert(:info_tag, :info, "INFO", message, help, markdown)
     end
 
-    private def render_warning_with(message, help = nil, markdown = false)
-      STDERR.print fmt(:warning_tag, "WARN"), " "
-      STDERR.puts fmt(:warning, message)
-      return unless help
-      err_puts_text help, markdown
-    end
-
-    private def render_error_with(message, help = nil, markdown = false)
-      STDERR.print fmt(:error_tag, "ERROR"), " "
-      STDERR.puts fmt(:error, message)
+    private def render_alert(tag_style : Symbol, msg_style : Symbol, label : String, message : String, help : String?, markdown : Bool)
+      STDERR.print fmt(tag_style, label), " "
+      STDERR.puts fmt(msg_style, message)
       return unless help
       err_puts_text help, markdown
     end
@@ -156,94 +110,6 @@ module Enkaidu::Console
         print index.zero? ? prefix0 : prefix1
         puts line
       end
-    end
-
-    private def render_user_query_image_url(url)
-      print fmt(:query_prefix_by_user, "QUERY > ")
-      puts fmt(:query_feedback, "IMAGE #{trim_text(url, MAX_IMAGE_URL_LENGTH)}")
-    end
-
-    # Prompt the user with an allow once / allow / deny request for security confirmation
-    # by presenting the `description` followed by the `subject` of the question.
-    # The renderer should further emphasize the `subject` when presenting the question.
-    def ask_permission(description,
-                       subject : String | Array(String),
-                       caution : String? = nil,
-                       banner : Banner? = nil) : Permission
-      render_banner(banner) if banner
-      puts fmt(:confirm_question, "  CONFIRM: #{description}\n")
-      subjects = if subject.is_a? String
-                   [subject]
-                 else
-                   subject # already array
-                 end
-      subjects.each do |str|
-        puts fmt(:confirm_content, "  > #{str}")
-      end
-
-      puts
-      puts fmt(:confirm_question, "  #{caution}\n") if caution
-      print fmt(:confirm_question, permission_options)
-      response = STDIN.raw &.read_char
-      puts fmt(:confirm_input, response.to_s)
-
-      Permission.new(
-        approved: ['a', 'A'].includes?(response),
-        remember: ['A', 'D'].includes?(response),
-      )
-    end
-
-    private def permission_options : String
-      String.build do |io|
-        io << "  ("
-        io << fmt(:confirm_hotkey, "d") << ')' << "eny / ("
-        io << fmt(:confirm_hotkey, "a") << ')' << "llow / Always ("
-        io << fmt(:confirm_hotkey, "D") << ')' << "eny / Always ("
-        io << fmt(:confirm_hotkey, "A") << ')' << "llow [d/a/D/A] "
-      end
-    end
-
-    private def render_question(description, subject : String | Array(String), banner : Banner?)
-      if banner
-        style = banner.safe? ? :confirm_banner_safe : :confirm_banner_unsafe
-        msg = banner.message
-        bar = "─" * msg.size
-        puts fmt(style, <<-BANNER)
-          ┌#{bar}┐
-          │#{msg}│
-          └#{bar}┘
-          BANNER
-      end
-
-      puts fmt(:confirm_question, "  APPROVE: #{description}\n")
-      subjects = if subject.is_a? String
-                   [subject]
-                 else
-                   subject # already array
-                 end
-      subjects.each do |str|
-        puts fmt(:confirm_content, "  > #{str}")
-      end
-    end
-
-    # Prompt the user with a confirmation request for security confirmation
-    # by presenting the `description` followed by the `subject` of the question.
-    # The renderer should further emphasize the `subject` when presenting the question.
-    # @return True to confirm, false otherwise.
-    def ask_confirmation?(description, subject : String | Array(String),
-                          banner : NamedTuple(safe: Bool, message: String)? = nil) : Bool
-      render_question(
-        description,
-        subject,
-        banner ? Banner.new(safe: banner[:safe], message: banner[:message]) : nil)
-      puts
-
-      puts fmt(:confirm_question, "  Please review carefully for any operations that could adversely affect your system.\n")
-      print fmt(:confirm_question, "  Allow? [y/N] ")
-      response = STDIN.raw &.read_char
-      puts fmt(:confirm_input, response.to_s)
-
-      ['y', 'Y'].includes?(response)
     end
 
     private RESET = <<-ANSI
@@ -284,10 +150,15 @@ module Enkaidu::Console
       puts fmt(:session_banner, SWITCHED)
     end
 
+    private def render_user_query_image_url(url)
+      print fmt(:query_prefix_by_user, "QUERY > ")
+      puts fmt(:query_feedback, "IMAGE #{trim_text(url, MAX_IMAGE_URL_LENGTH)}")
+    end
+
     LLM_MAX_TOOL_CALL_ARGS_LENGTH = 80
 
-    private def render_llm_tool_call(name, args)
-      puts if streaming? unless quiet?
+    protected def render_llm_tool_call(name, args)
+      puts if streaming?
 
       args_json = begin
         raw = args.as_s? || ""
@@ -295,25 +166,20 @@ module Enkaidu::Console
       rescue
         JSON::Any.new(nil)
       end
-
       prop_reason = args_json.dig?("reason").try(&.as_s?)
       if reason = prop_reason
         print fmt(:tool_call_reason, "• #{reason}")
       else
         print fmt(:tool_call_reason, "• Calling")
       end
-      if quiet?
-        puts fmt(:tool_call_arg_name, " → #{name}")
+      if prop_reason
+        puts fmt(:tool_call_arg_name, "\n  └─ #{name}")
       else
-        if prop_reason
-          puts fmt(:tool_call_arg_name, "\n  └─ #{name}")
-        else
-          puts fmt(:tool_call_arg_name, " → #{name}")
-        end
-        render_args_as_table(args_json, STDOUT)
+        puts fmt(:tool_call_arg_name, " → #{name}")
       end
+      render_args_as_table(args_json, STDOUT)
 
-      puts unless streaming? || quiet?
+      puts unless streaming?
     end
 
     private def render_args_as_table(args, io)
@@ -392,30 +258,12 @@ module Enkaidu::Console
       end
     end
 
-    private def render_llm_text(text, reasoning : Bool, starting : Bool = false, ending : Bool = false)
+    protected def render_llm_text(text, reasoning : Bool, starting : Bool = false, ending : Bool = false)
       if streaming?
         if reasoning
-          if quiet?
-            # Use a mini-scroll region in quiet mode, and then erase it.
-            if starting
-              puts fmt(:thinking_content, REASONING_START)
-              term_scroll_region.start
-            end
-            print fmt(:thinking_content, text)
-            if ending
-              puts "", fmt(:thinking_content, REASONING_FINISH)
-              STDOUT.flush
-              sleep 100.milliseconds
-              term_scroll_region.stop(top: true)
-              print Termify::ANSI::Cursor.up(1)
-              print Termify::ANSI::Clear.screen(Termify::ANSI::Erase::After)
-              STDOUT.flush
-            end
-          else
-            puts "", fmt(:thinking_content, REASONING_START) if starting
-            print fmt(:thinking_content, text)
-            puts "", fmt(:thinking_content, REASONING_FINISH) if ending
-          end
+          puts "", fmt(:thinking_content, REASONING_START) if starting
+          print fmt(:thinking_content, text)
+          puts "", fmt(:thinking_content, REASONING_FINISH) if ending
         else
           render_streaming_markdown(text, starting, ending)
         end
@@ -446,91 +294,28 @@ module Enkaidu::Console
       puts fmt(:mcp_feedback, "  INIT MCP connection: #{uri}")
     end
 
-    private def render_mcp_tools_found(count)
-      puts fmt(:mcp_feedback, "  FOUND #{count} tools")
+    private def render_mcp_items_found(kind : String, count : Int32)
+      puts fmt(:mcp_feedback, "  FOUND #{count} #{kind}")
     end
 
-    private def render_mcp_tool_ready(function)
-      name = function.is_a?(String) ? function : function.name
-      puts fmt(:mcp_feedback, "  └─ function: #{name}")
-    end
-
-    private def render_mcp_prompts_found(count)
-      puts fmt(:mcp_feedback, "  FOUND #{count} prompts")
-    end
-
-    private def render_mcp_prompt_ready(prompt)
-      name = prompt.is_a?(String) ? prompt : prompt.name
-      puts fmt(:mcp_feedback, "  └─ prompt: #{name}")
-    end
-
-    # Show parameter input prompt, and either present value if any or
-    # ask for value
-    private def ask_param_input(name, description, value)
-      text = if description
-               "    #{name} [#{description}] :"
-             else
-               "    #{name} : "
-             end
-      puts fmt(:prompt_question, text)
-      input.label = fmt(:prompt_input, "    > ")
-      if value
-        input.prompt(STDOUT, 0, true)
-        puts fmt(:prompt_auto_input, value)
-      else
-        value = input.read_next
-      end
-      value
-    end
-
-    private def ask_prompt_inputs(prompt, params : Hash? = nil) : Hash(String, String)
-      text = <<-PREFIX
-        #{prompt.description}
-
-        PREFIX
-      puts fmt(:prompt_content, text)
-
-      arg_inputs = {} of String => String
-      prompt.arguments.try &.each do |arg|
-        unless (value = ask_param_input(
-                 arg.name,
-                 arg.description,
-                 params.try(&.[arg.name]?).try(&.to_s))).nil?
-          arg_inputs[arg.name] = value
-        end
-      end
-      puts
-      arg_inputs
-    end
-
-    def ask_inputs(prompt : TemplatePrompt | MCPPrompt, params : Hash? = nil) : Hash(String, String)
-      case prompt
-      when MCPPrompt
-        ask_prompt_inputs(prompt)
-      when TemplatePrompt
-        ask_prompt_inputs(prompt, params)
-      else
-        {} of String => String
-      end
+    private def render_mcp_item_ready(kind : String, item)
+      name = item.is_a?(String) ? item : item.name
+      puts fmt(:mcp_feedback, "  └─ #{kind}: #{name}")
     end
 
     MCP_MAX_TOOL_CALL_ARGS_LENGTH = 72
 
-    private def render_mcp_calling_tool(uri, name, args)
-      unless quiet?
-        puts if streaming?
-        puts fmt(:mcp_action, "→ MCP CALLING \"#{name}\" at server #{uri}.")
-        puts fmt(:mcp_action, "  └─ with: #{trim_text(args.to_s, MCP_MAX_TOOL_CALL_ARGS_LENGTH)}")
-      end
+    protected def render_mcp_calling_tool(uri, name, args)
+      puts if streaming?
+      puts fmt(:mcp_action, "→ MCP CALLING \"#{name}\" at server #{uri}.")
+      puts fmt(:mcp_action, "  └─ with: #{trim_text(args.to_s, MCP_MAX_TOOL_CALL_ARGS_LENGTH)}")
     end
 
     MCP_MAX_TOOL_RESULT_LENGTH = 72
 
-    private def render_mcp_calling_tool_result(uri, name, result)
-      unless quiet?
-        puts fmt(:mcp_action, "  MCP CALL (#{name}) RESULT: #{trim_text(result.to_s, MCP_MAX_TOOL_RESULT_LENGTH)}")
-        puts
-      end
+    protected def render_mcp_calling_tool_result(uri, name, result)
+      puts fmt(:mcp_action, "  MCP CALL (#{name}) RESULT: #{trim_text(result.to_s, MCP_MAX_TOOL_RESULT_LENGTH)}")
+      puts
     end
 
     private def render_mcp_error(ex)
