@@ -52,7 +52,7 @@ module Enkaidu
 
       def user_confirms?(tool_names)
         description = "The agent's AI model wants to load the following tools:"
-        func.runtime.renderer.user_confirm_security_question?(description, tool_names)
+        func.runtime.renderer.ask_confirmation?(description, tool_names)
       end
     end
   end

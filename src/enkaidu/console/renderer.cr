@@ -23,6 +23,36 @@ module Enkaidu::Console
       term_scroll_region.stop if term_scroll_region.active?
     end
 
+    def emit(event : RenderEvent)
+      case event
+      in InfoEvent                 then render_info_with(event.message, event.help, event.markdown?)
+      in WarningEvent              then render_warning_with(event.message, event.help, event.markdown?)
+      in ErrorEvent                then render_error_with(event.message, event.help, event.markdown?)
+      in RespondEvent              then render_respond_with(event.message, event.help, event.markdown?)
+      in UserQueryTextEvent        then render_user_query_text(event.query, event.via_query_queue?)
+      in UserQueryImageUrlEvent    then render_user_query_image_url(event.url)
+      in TimeElapsedEvent          then render_time_elapsed(event.duration, event.label)
+      in SessionResetEvent         then render_session_reset(event.old_session, event.new_session)
+      in SessionPushedEvent        then render_session_pushed(event.depth, event.keep_tools?, event.keep_prompts?, event.keep_history?)
+      in SessionPoppedEvent        then render_session_popped(event.depth)
+      in SessionStackNewEvent      then render_session_stack_new(event.name)
+      in SessionStackChangedEvent  then render_session_stack_changed(event.name)
+      in LlmToolCallEvent          then render_llm_tool_call(event.name, event.args)
+      in LlmTextEvent              then render_llm_text(event.text, event.reasoning?, event.starting?, event.ending?)
+      in LlmTextBlockEvent         then render_llm_text_block(event.text, event.reasoning?)
+      in LlmImageUrlEvent          then render_llm_image_url(event.url)
+      in LlmErrorEvent             then render_llm_error(event.err, event.message)
+      in McpInitializedEvent       then render_mcp_initialized(event.uri)
+      in McpToolsFoundEvent        then render_mcp_tools_found(event.count)
+      in McpToolReadyEvent         then render_mcp_tool_ready(event.function)
+      in McpPromptsFoundEvent      then render_mcp_prompts_found(event.count)
+      in McpPromptReadyEvent       then render_mcp_prompt_ready(event.prompt)
+      in McpCallingToolEvent       then render_mcp_calling_tool(event.uri, event.name, event.args)
+      in McpCallingToolResultEvent then render_mcp_calling_tool_result(event.uri, event.name, event.result)
+      in McpErrorEvent             then render_mcp_error(event.ex)
+      end
+    end
+
     # Internal input for prompt args
     private def input
       @input ||= InputReader.new("> ", styler: self)
@@ -83,13 +113,13 @@ module Enkaidu::Console
       STDERR.puts text
     end
 
-    def respond_with(message, help = nil, markdown = false)
+    private def render_respond_with(message, help = nil, markdown = false)
       puts fmt(:response, message)
       return unless help
       puts prepare_text(help, markdown)
     end
 
-    def info_with(message, help = nil, markdown = false)
+    private def render_info_with(message, help = nil, markdown = false)
       return if quiet?
       STDERR.print fmt(:info_tag, "INFO"), " "
       STDERR.puts fmt(:info, message)
@@ -97,27 +127,27 @@ module Enkaidu::Console
       err_puts_text help, markdown
     end
 
-    def warning_with(message, help = nil, markdown = false)
+    private def render_warning_with(message, help = nil, markdown = false)
       STDERR.print fmt(:warning_tag, "WARN"), " "
       STDERR.puts fmt(:warning, message)
       return unless help
       err_puts_text help, markdown
     end
 
-    def error_with(message, help = nil, markdown = false)
+    private def render_error_with(message, help = nil, markdown = false)
       STDERR.print fmt(:error_tag, "ERROR"), " "
       STDERR.puts fmt(:error, message)
       return unless help
       err_puts_text help, markdown
     end
 
-    def time_elapsed(duration : Time::Span, label : String? = nil)
+    private def render_time_elapsed(duration : Time::Span, label : String? = nil)
       puts if streaming?
       elapsed = duration.total_seconds.format(decimal_places: 3, only_significant: true)
       puts fmt(:after_reply, "#{label}#{elapsed}s elapsed.")
     end
 
-    def user_query_text(query, via_query_queue = false)
+    private def render_user_query_text(query, via_query_queue = false)
       cat = via_query_queue ? :query_prefix_by_queue : :query_prefix_by_user
       prefix0 = fmt(cat, "QUERY > ")
       prefix1 = fmt(cat, "      > ")
@@ -128,7 +158,7 @@ module Enkaidu::Console
       end
     end
 
-    def user_query_image_url(url)
+    private def render_user_query_image_url(url)
       print fmt(:query_prefix_by_user, "QUERY > ")
       puts fmt(:query_feedback, "IMAGE #{trim_text(url, MAX_IMAGE_URL_LENGTH)}")
     end
@@ -136,10 +166,10 @@ module Enkaidu::Console
     # Prompt the user with an allow once / allow / deny request for security confirmation
     # by presenting the `description` followed by the `subject` of the question.
     # The renderer should further emphasize the `subject` when presenting the question.
-    def user_permission_question(description,
-                                 subject : String | Array(String),
-                                 caution : String? = nil,
-                                 banner : Banner? = nil) : Permission
+    def ask_permission(description,
+                       subject : String | Array(String),
+                       caution : String? = nil,
+                       banner : Banner? = nil) : Permission
       render_banner(banner) if banner
       puts fmt(:confirm_question, "  CONFIRM: #{description}\n")
       subjects = if subject.is_a? String
@@ -200,8 +230,8 @@ module Enkaidu::Console
     # by presenting the `description` followed by the `subject` of the question.
     # The renderer should further emphasize the `subject` when presenting the question.
     # @return True to confirm, false otherwise.
-    def user_confirm_security_question?(description, subject : String | Array(String),
-                                        banner : NamedTuple(safe: Bool, message: String)? = nil) : Bool
+    def ask_confirmation?(description, subject : String | Array(String),
+                          banner : NamedTuple(safe: Bool, message: String)? = nil) : Bool
       render_question(
         description,
         subject,
@@ -232,31 +262,31 @@ module Enkaidu::Console
       ███████  ███ ███  ██    ██     ██████ ██   ██ ███████ ██████
       ANSI
 
-    def session_reset(old_session : Session, new_session : Session)
+    private def render_session_reset(old_session : Session, new_session : Session)
       puts fmt(:session_banner, RESET)
     end
 
-    def session_pushed(depth, keep_tools, keep_prompts, keep_history)
+    private def render_session_pushed(depth, keep_tools, keep_prompts, keep_history)
       puts fmt(:session_open, "┌─── SESSION PUSHED (#{depth}) ─────────────────────#{keep_history ? "─────" : "─ No history ─────"}")
     end
 
-    def session_popped(depth)
+    private def render_session_popped(depth)
       puts fmt(:session_close, "└───────────────────────────────────────────────────────────")
     end
 
-    def session_stack_new(name)
+    private def render_session_stack_new(name)
       # IMPROVE this later
-      session_stack_changed(name)
+      render_session_stack_changed(name)
     end
 
-    def session_stack_changed(name)
+    private def render_session_stack_changed(name)
       puts
       puts fmt(:session_banner, SWITCHED)
     end
 
     LLM_MAX_TOOL_CALL_ARGS_LENGTH = 80
 
-    def llm_tool_call(name, args)
+    private def render_llm_tool_call(name, args)
       puts if streaming? unless quiet?
 
       args_json = begin
@@ -328,7 +358,7 @@ module Enkaidu::Console
       end
     end
 
-    def llm_error(err, message : String? = nil)
+    private def render_llm_error(err, message : String? = nil)
       if message
         warning_with("#{message}")
       else
@@ -362,7 +392,7 @@ module Enkaidu::Console
       end
     end
 
-    def llm_text(text, reasoning : Bool, starting : Bool = false, ending : Bool = false)
+    private def render_llm_text(text, reasoning : Bool, starting : Bool = false, ending : Bool = false)
       if streaming?
         if reasoning
           if quiet?
@@ -390,14 +420,14 @@ module Enkaidu::Console
           render_streaming_markdown(text, starting, ending)
         end
       else
-        llm_text_block(text, reasoning)
+        render_llm_text_block(text, reasoning)
       end
     end
 
     REASONING_START  = "╭╶╶╶╶╶╶╶╶╶╶< thinking >╶╶╶╶╶╶╶╶╶╶╶"
     REASONING_FINISH = "╰╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶╶"
 
-    def llm_text_block(text, reasoning : Bool)
+    private def render_llm_text_block(text, reasoning : Bool)
       puts unless reasoning
       puts fmt(:thinking_content, REASONING_START) if reasoning
       puts markdown_to_term(text)
@@ -407,29 +437,31 @@ module Enkaidu::Console
 
     MAX_IMAGE_URL_LENGTH = 72
 
-    def llm_image_url(url)
+    private def render_llm_image_url(url)
       puts fmt(:query_feedback, "  IMAGE #{trim_text(url, MAX_IMAGE_URL_LENGTH)}")
       puts
     end
 
-    def mcp_initialized(uri)
+    private def render_mcp_initialized(uri)
       puts fmt(:mcp_feedback, "  INIT MCP connection: #{uri}")
     end
 
-    def mcp_tools_found(count)
+    private def render_mcp_tools_found(count)
       puts fmt(:mcp_feedback, "  FOUND #{count} tools")
     end
 
-    def mcp_tool_ready(function)
-      puts fmt(:mcp_feedback, "  └─ function: #{function.name}")
+    private def render_mcp_tool_ready(function)
+      name = function.is_a?(String) ? function : function.name
+      puts fmt(:mcp_feedback, "  └─ function: #{name}")
     end
 
-    def mcp_prompts_found(count)
+    private def render_mcp_prompts_found(count)
       puts fmt(:mcp_feedback, "  FOUND #{count} prompts")
     end
 
-    def mcp_prompt_ready(prompt)
-      puts fmt(:mcp_feedback, "  └─ prompt: #{prompt.name}")
+    private def render_mcp_prompt_ready(prompt)
+      name = prompt.is_a?(String) ? prompt : prompt.name
+      puts fmt(:mcp_feedback, "  └─ prompt: #{name}")
     end
 
     # Show parameter input prompt, and either present value if any or
@@ -471,17 +503,20 @@ module Enkaidu::Console
       arg_inputs
     end
 
-    def mcp_prompt_ask_input(prompt : MCPPrompt) : Hash(String, String)
-      ask_prompt_inputs(prompt)
-    end
-
-    def user_prompt_ask_input(prompt : TemplatePrompt, params : Hash? = nil) : Hash(String, String)
-      ask_prompt_inputs(prompt, params)
+    def ask_inputs(prompt : TemplatePrompt | MCPPrompt, params : Hash? = nil) : Hash(String, String)
+      case prompt
+      when MCPPrompt
+        ask_prompt_inputs(prompt)
+      when TemplatePrompt
+        ask_prompt_inputs(prompt, params)
+      else
+        {} of String => String
+      end
     end
 
     MCP_MAX_TOOL_CALL_ARGS_LENGTH = 72
 
-    def mcp_calling_tool(uri, name, args)
+    private def render_mcp_calling_tool(uri, name, args)
       unless quiet?
         puts if streaming?
         puts fmt(:mcp_action, "→ MCP CALLING \"#{name}\" at server #{uri}.")
@@ -491,14 +526,14 @@ module Enkaidu::Console
 
     MCP_MAX_TOOL_RESULT_LENGTH = 72
 
-    def mcp_calling_tool_result(uri, name, result)
+    private def render_mcp_calling_tool_result(uri, name, result)
       unless quiet?
         puts fmt(:mcp_action, "  MCP CALL (#{name}) RESULT: #{trim_text(result.to_s, MCP_MAX_TOOL_RESULT_LENGTH)}")
         puts
       end
     end
 
-    def mcp_error(ex)
+    private def render_mcp_error(ex)
       error_with "#{ex.class}: #{ex}", markdown: true,
         help: (String.build do |io|
           io.print "```"

@@ -349,7 +349,7 @@ module Enkaidu
                    }
                  end
 
-        func.runtime.renderer.user_confirm_security_question?(
+        func.runtime.renderer.ask_confirmation?(
           description: "The agent's AI model wants to run the following system command#{has_restricted || ""}",
           subject: command,
           banner: banner
