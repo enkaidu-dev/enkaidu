@@ -25,7 +25,7 @@ module Enkaidu
         JSON.build do |json|
           json.object do
             json.field RESPONSE_INSTALLABLE_TOOLS do
-              func.runtime.session.tools_catalog_builder(json)
+              func.context.current_session.tools_catalog_builder(json)
             end
             json.field RESPONSE_INSTRUCTION, "IMPORTANT: YOU MUST install a tool from this list BEFORE you can call it."
           end

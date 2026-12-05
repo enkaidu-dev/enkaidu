@@ -42,7 +42,7 @@ module Enkaidu
         keep_history = args[PARAM_SESSION_CONTEXT]?.try(&.as_bool?) || false
         prompt = args[PARAM_PROMPT]?.try(&.as_s?) || return error_response("Required `prompt` was not specified")
         prompt = prompt.strip
-        session_manager = func.runtime.session_manager
+        session_manager = func.context.session_manager
 
         return error_response("Required `prompt` was empty") if prompt.empty?
 
@@ -55,7 +55,7 @@ module Enkaidu
         # to (a) avoid an incomplete request in history, and (b) to avoid repeating the same
         # prompt that initiated this tool call.
 
-        reply = func.runtime.session_manager.ask_forked_session(prompt,
+        reply = session_manager.ask_forked_session(prompt,
           keep_history,
           exclude_last_turn: true,
           sub_agent: true)
