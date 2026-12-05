@@ -154,11 +154,12 @@ module Enkaidu
     def initialize(fork_from : Session,
                    keep_tools = true, keep_prompts = true, keep_history = true,
                    system_prompt_name = nil, exclude_last_turn = false, @sub_agent = false,
-                   @interrupt_handler : InterruptHandler = fork_from.interrupt_handler)
+                   @interrupt_handler : InterruptHandler = fork_from.interrupt_handler,
+                   renderer : SessionRenderer? = nil)
       @parent = fork_from
       @recorder = fork_from.recorder
       @opts = fork_from.opts
-      @renderer = fork_from.renderer
+      @renderer = renderer || fork_from.renderer
       @connection = fork_from.connection
       @last_prompt_interrupt = fork_from.last_prompt_interrupt
       @system_prompts = fork_from.system_prompts.dup

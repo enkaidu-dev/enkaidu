@@ -6,7 +6,10 @@ module Enkaidu
   # Narrow context passed to SessionBuiltInFunction instances, controlling
   # what capabilities system tools can access without exposing the full Runtime.
   struct ToolContext
-    getter renderer : SessionRenderer
+    def renderer : SessionRenderer
+      current_session.renderer
+    end
+
     getter config : Config
     getter cordon_policy : Cordon::Policy?
     getter session_manager : SessionManager
