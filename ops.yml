@@ -27,14 +27,14 @@ actions:
     description: Build a debug version of Enkaidu and copy it into the '$INSTALL_DIR' folder with version appended.
     command: make install-debug
   run:
-    command: make run-debug
+    command: make run-debug ARGS="$*"
+    param_expansion: true
     description: Build and run the debug build of Enkaidu
-    load_secrets: true
   run_release:
-    command: make run-release
+    command: make run-release ARGS="$*"
+    param_expansion: true
     alias: rr
     description: Build for release and then run the app
-    load_secrets: true
   clean:
     command: make clean
     description: Clear prior builds
@@ -54,13 +54,13 @@ actions:
   just-run-debug:
     alias: jrun
     description: Just run the debug build; assume `ops build` was run already.
-    command: make just-run-debug
-    load_secrets: true
+    command: make just-run-debug ARGS="$*"
+    param_expansion: true
   just-run-release:
     alias: jrr
     description: Just run the release build; assume `ops br` was run already.
-    command: make just-run-release
-    load_secrets: true
+    command: make just-run-releaseARGS="$*"
+    param_expansion: true
 options:
   environment:
     APP: enkaidu

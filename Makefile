@@ -7,6 +7,7 @@ BUILD_FLAGS ?= -Dsocket_connect_fix_quiet
 SHARDS ?= shards
 CRYSTAL ?= crystal
 INSTALL_DIR ?= $(HOME)/bin
+environment ?= dev
 
 .DEFAULT_GOAL := help
 
@@ -37,6 +38,14 @@ help:
 	@echo "  just-run-release  Just run the release build (jrr)"
 	@echo "  install           Build release and install into INSTALL_DIR ($(INSTALL_DIR))"
 	@echo "  install-debug     Build debug and install into INSTALL_DIR ($(INSTALL_DIR))"
+
+# Support loading encrypted environment vars using `ejson` for commands
+# that need API keys
+define load_secrets
+	if [ -f "config/$(environment)/secrets.ejson" ]; then \
+		eval "$$(ejson d config/$(environment)/secrets.ejson | jq -r '.environment | to_entries[] | "export \(.key)=\(.value | @sh)"')"; \
+		fi
+endef
 
 # Bootstrap dependencies (ops custom deps; useful where `ops` is unavailable)
 deps:
@@ -80,11 +89,11 @@ test-split:
 
 # Run Crystal source linter (ameba)
 lint:
-	bin/ameba src/
+	bin/ameba src/ $(ARGS)
 
 # Format Crystal sources
 format:
-	$(CRYSTAL) tool format src/
+	$(CRYSTAL) tool format src/ $(ARGS)
 
 # Clear prior builds
 clean:
@@ -95,22 +104,20 @@ wipe: clean
 	$(CRYSTAL) clear_cache
 
 # Build and run the debug build.
-# Note: the app expects secrets as environment variables (ops had
-# load_secrets: true). Provide them via your shell or an optional .env file.
 run-debug: build-debug
-	[ -f .env ] && . ./.env; bin/debug/$(APP)
+	@$(load_secrets); bin/debug/$(APP) $(ARGS)
 
 # Build and run the release build (secrets via environment / optional .env)
 run-release: build-release
-	[ -f .env ] && . ./.env; bin/release/$(APP)
+	@$(load_secrets); bin/release/$(APP) $(ARGS)
 
 # Just run the debug build; assume build-debug was run already
 just-run-debug jrun:
-	[ -f .env ] && . ./.env; bin/debug/$(APP)
+	@$(load_secrets); bin/debug/$(APP) $(ARGS)
 
 # Just run the release build; assume build-release was run already
 just-run-release jrr:
-	[ -f .env ] && . ./.env; bin/release/$(APP)
+	@$(load_secrets); bin/release/$(APP) $(ARGS)
 
 # Build a release and copy it into INSTALL_DIR with the version appended
 install: build-release
