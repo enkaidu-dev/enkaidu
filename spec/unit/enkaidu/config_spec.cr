@@ -1,4 +1,5 @@
 require "../../spec_helper"
+require "../../support/enkaidu_session_helpers"
 
 Spectator.describe Enkaidu::Config do
   describe ".from_yaml" do
@@ -122,6 +123,83 @@ Spectator.describe Enkaidu::Config do
         File.delete(f2)
         Dir.delete(dir)
       end
+    end
+  end
+  describe "session skills config" do
+    let(renderer) { EnkaiduWiretapTestRenderer.new }
+
+    it "defaults allow_skills to true when the session section is absent" do
+      config = Enkaidu::Config.from_yaml("session: ~")
+      expect(config.session).to be_nil
+      # A freshly constructed session still reports skills enabled
+      session = Enkaidu::ProfileConfig::Session.new
+      expect(session.allow_skills?).to be_true
+      expect(session.allow_skills_present?).to be_false
+    end
+
+    it "defaults allow_skills to true when the session section omits it" do
+      config = Enkaidu::Config.from_yaml("session:\n  quiet: true\n")
+      session = config.session.not_nil!
+      expect(session.allow_skills?).to be_true
+      expect(session.allow_skills_present?).to be_false
+    end
+
+    it "parses allow_skills set to false" do
+      config = Enkaidu::Config.from_yaml("session:\n  allow_skills: false\n")
+      session = config.session.not_nil!
+      expect(session.allow_skills?).to be_false
+      expect(session.allow_skills_present?).to be_true
+    end
+
+    it "parses skill_dirs as an array of strings" do
+      config = Enkaidu::Config.from_yaml(<<-YAML)
+        session:
+          skill_dirs:
+            - /tmp/skills
+            - /opt/skills
+      YAML
+      session = config.session.not_nil!
+      expect(session.skill_dirs).to eq(["/tmp/skills", "/opt/skills"])
+      expect(session.skill_dirs_present?).to be_true
+    end
+
+    it "leaves skill_dirs unset when not configured" do
+      config = Enkaidu::Config.from_yaml("session:\n  quiet: true\n")
+      session = config.session.not_nil!
+      expect(session.skill_dirs).to be_nil
+      expect(session.skill_dirs_present?).to be_false
+    end
+
+    it "merges profile skill_dirs and allow_skills over the app session" do
+      app = Enkaidu::Config.from_yaml(<<-YAML)
+        session:
+          allow_skills: true
+          skill_dirs: [/tmp/app-skills]
+      YAML
+      profile = Enkaidu::ProfileConfig.from_yaml(<<-YAML)
+        session:
+          allow_skills: false
+          skill_dirs: [/tmp/profile-skills]
+      YAML
+      app.merge_profile_config(profile, renderer)
+
+      session = app.session.not_nil!
+      expect(session.allow_skills?).to be_false
+      expect(session.skill_dirs).to eq(["/tmp/profile-skills"])
+    end
+
+    it "keeps app session values when the profile sets none" do
+      app = Enkaidu::Config.from_yaml(<<-YAML)
+        session:
+          allow_skills: false
+          skill_dirs: [/tmp/app-skills]
+      YAML
+      profile = Enkaidu::ProfileConfig.from_yaml("session:\n  quiet: true\n")
+      app.merge_profile_config(profile, renderer)
+
+      session = app.session.not_nil!
+      expect(session.allow_skills?).to be_false
+      expect(session.skill_dirs).to eq(["/tmp/app-skills"])
     end
   end
 end

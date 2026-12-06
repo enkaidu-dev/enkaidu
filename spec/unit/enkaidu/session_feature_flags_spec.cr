@@ -107,4 +107,45 @@ Spectator.describe "Enkaidu::Session feature flags" do
       end
     end
   end
+  describe "allow_skills?" do
+    it "defaults to true when config is empty" do
+      with_ollama_envs do
+        renderer = EnkaiduWiretapTestRenderer.new
+        options = EnkaiduWiretapTestOptions.new(renderer, "ollama")
+        session = EnkaiduWiretapTestSession.new(renderer, options)
+
+        expect(session.allow_skills?).to be_true
+      end
+    end
+
+    it "defaults to true when the session section is absent" do
+      with_ollama_envs do
+        renderer = EnkaiduWiretapTestRenderer.new
+        options = EnkaiduUniqueModelTestOptions.new(renderer, "session: ~")
+        session = EnkaiduWiretapTestSession.new(renderer, options)
+
+        expect(session.allow_skills?).to be_true
+      end
+    end
+
+    it "returns true when explicitly enabled" do
+      with_ollama_envs do
+        renderer = EnkaiduWiretapTestRenderer.new
+        options = EnkaiduUniqueModelTestOptions.new(renderer, session_yaml(:allow_skills, true))
+        session = EnkaiduWiretapTestSession.new(renderer, options)
+
+        expect(session.allow_skills?).to be_true
+      end
+    end
+
+    it "returns false when explicitly disabled" do
+      with_ollama_envs do
+        renderer = EnkaiduWiretapTestRenderer.new
+        options = EnkaiduUniqueModelTestOptions.new(renderer, session_yaml(:allow_skills, false))
+        session = EnkaiduWiretapTestSession.new(renderer, options)
+
+        expect(session.allow_skills?).to be_false
+      end
+    end
+  end
 end

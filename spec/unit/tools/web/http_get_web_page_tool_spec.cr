@@ -6,7 +6,7 @@ Spectator.describe Tools::Web::HttpGetWebPageTool do
 
   let(:renderer) { WebToolTestRenderer.new }
   let(:settings) { web_tool_settings }
-  let(:tool)   { Tools::Web::HttpGetWebPageTool.new(renderer, settings) }
+  let(:tool) { Tools::Web::HttpGetWebPageTool.new(renderer, settings) }
   let(:runner) { Tools::Web::HttpGetWebPageTool::Runner.new(tool) }
 
   def success_body(content_type, content, preserve_source = false)

@@ -401,6 +401,5 @@ Spectator.describe "LLM::Protocol::Responses streaming parse" do
       reqs = rsp_events_of(events, LLM::Event::ToolCallRequested).map { |e| e["content"] }
       expect(reqs.map { |r| [r["id"].as_s, r["arguments"].as_s] }).to eq([["call_a", "A"], ["call_b", "B"]])
     end
-
   end
 end

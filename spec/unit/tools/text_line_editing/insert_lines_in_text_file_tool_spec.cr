@@ -27,9 +27,9 @@ Spectator.describe Tools::TextLineEditing::InsertLinesInTextFileTool do
 
     it "succeeds and updates the file correctly" do
       args = {
-        "path"   => file_path,
-        "line"   => 0,
-        "text"   => insert_text,
+        "path" => file_path,
+        "line" => 0,
+        "text" => insert_text,
       }
 
       result_json = runner.execute(JSON.parse(args.to_json))
@@ -54,9 +54,9 @@ Spectator.describe Tools::TextLineEditing::InsertLinesInTextFileTool do
 
     it "succeeds and places the new text after line 1" do
       args = {
-        "path"   => file_path,
-        "line"   => 1,
-        "text"   => insert_text,
+        "path" => file_path,
+        "line" => 1,
+        "text" => insert_text,
       }
 
       result_json = runner.execute(JSON.parse(args.to_json))
@@ -79,9 +79,9 @@ Spectator.describe Tools::TextLineEditing::InsertLinesInTextFileTool do
 
     it "succeeds and appends the text at the end" do
       args = {
-        "path"   => file_path,
-        "line"   => -1,
-        "text"   => insert_text,
+        "path" => file_path,
+        "line" => -1,
+        "text" => insert_text,
       }
 
       result_json = runner.execute(JSON.parse(args.to_json))
@@ -161,9 +161,9 @@ Spectator.describe Tools::TextLineEditing::InsertLinesInTextFileTool do
   context "fails when the target file does not exist" do
     it "returns an error" do
       args = {
-        "path"   => "nonexistent.txt",
-        "line"   => 0,
-        "text"   => "anything",
+        "path" => "nonexistent.txt",
+        "line" => 0,
+        "text" => "anything",
       }
 
       result_json = runner.execute(JSON.parse(args.to_json))
@@ -179,9 +179,9 @@ Spectator.describe Tools::TextLineEditing::InsertLinesInTextFileTool do
 
     it "returns an error" do
       args = {
-        "path"   => outside_path,
-        "line"   => 0,
-        "text"   => "test",
+        "path" => outside_path,
+        "line" => 0,
+        "text" => "test",
       }
 
       result_json = runner.execute(JSON.parse(args.to_json))
@@ -200,9 +200,9 @@ Spectator.describe Tools::TextLineEditing::InsertLinesInTextFileTool do
 
     it "returns an error" do
       args = {
-        "path"   => dir_path,
-        "line"   => 0,
-        "text"   => "test",
+        "path" => dir_path,
+        "line" => 0,
+        "text" => "test",
       }
 
       result_json = runner.execute(JSON.parse(args.to_json))
@@ -223,9 +223,9 @@ Spectator.describe Tools::TextLineEditing::InsertLinesInTextFileTool do
 
     it "returns an error" do
       args = {
-        "path"   => file_path,
-        "line"   => "invalid",
-        "text"   => "new",
+        "path" => file_path,
+        "line" => "invalid",
+        "text" => "new",
       }
 
       result_json = runner.execute(JSON.parse(args.to_json))

@@ -177,7 +177,7 @@ private class RecordingSubAgentSessionManager < Enkaidu::SessionManager
       exclude_last_turn:  exclude_last_turn,
       sub_agent:          sub_agent,
       model:              model,
-      tools:           tools,
+      tools:              tools,
       sub_agent_guidance: sub_agent_guidance,
     })
   end
