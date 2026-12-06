@@ -6,6 +6,7 @@ module Enkaidu
   class SubAgentPromptFunction < SessionBuiltInFunction
     PARAM_PROMPT            = "prompt"
     PARAM_SESSION_CONTEXT   = "session_context"
+    PARAM_SUB_AGENT         = "sub_agent"
     SETTING_MAX_AGENT_DEPTH = "max_agent_depth"
 
     name "spawn_agent"
@@ -23,6 +24,8 @@ module Enkaidu
       description: "The full instruction for the sub-agent."
     param PARAM_SESSION_CONTEXT, type: Param::Type::Bool, required: false,
       description: "Optional. Set to true to include the current session context in the sub-agent's context. Default is false."
+    param PARAM_SUB_AGENT, type: Param::Type::Str, required: false,
+      description: "Optional. Name of a configured sub-agent to spawn."
 
     runner Runner
 
@@ -40,6 +43,7 @@ module Enkaidu
       # String with the JSON value.
       def execute(args : JSON::Any) : String
         keep_history = args[PARAM_SESSION_CONTEXT]?.try(&.as_bool?) || false
+        sub_agent_name = args[PARAM_SUB_AGENT]?.try(&.as_s?).try(&.strip)
         prompt = args[PARAM_PROMPT]?.try(&.as_s?) || return error_response("Required `prompt` was not specified")
         prompt = prompt.strip
         session_manager = func.context.session_manager
@@ -55,10 +59,29 @@ module Enkaidu
         # to (a) avoid an incomplete request in history, and (b) to avoid repeating the same
         # prompt that initiated this tool call.
 
-        reply = session_manager.ask_forked_session(prompt,
-          keep_history,
-          exclude_last_turn: true,
-          sub_agent: true)
+        reply = if sub_agent_name && !sub_agent_name.empty?
+                  definition = session_manager.current.session.opts.profile.sub_agents[sub_agent_name]?
+                  unless definition
+                    return error_response("Unknown sub-agent: #{sub_agent_name}")
+                  end
+
+                  session_manager.ask_forked_session(
+                    prompt,
+                    keep_history,
+                    exclude_last_turn: true,
+                    sub_agent: true,
+                    model: definition.model,
+                    tools: definition.tools,
+                    sub_agent_guidance: definition.guidance
+                  )
+                else
+                  session_manager.ask_forked_session(
+                    prompt,
+                    keep_history,
+                    exclude_last_turn: true,
+                    sub_agent: true
+                  )
+                end
 
         reply || error_response("Nil response")
       rescue ex

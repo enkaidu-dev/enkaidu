@@ -1,5 +1,6 @@
 require "../session_renderer"
 require "../config"
+require "./sub_agent_catalog"
 
 module Enkaidu::Env
   # Environment folder name that we look for
@@ -33,6 +34,8 @@ module Enkaidu::Env
     getter system_prompts : Hash(String, Config::SystemPrompt)
     # Hash of Macros loaded from `macros/` folder in the profile
     getter macros : Hash(String, Config::Macro)
+    # SubAgentCatalog loaded from `subagents/` folder in the profile
+    getter sub_agents : SubAgentCatalog
 
     # Variables loaded from the `variables.*` file
     getter variables : Variables
@@ -46,6 +49,7 @@ module Enkaidu::Env
       @system_prompts = load_system_prompts
       @macros = load_macros
       @variables = load_variables
+      @sub_agents = load_sub_agents
     end
 
     # Find the `DOT_ENKAIDU` directory in the base folder, if any
@@ -97,6 +101,14 @@ module Enkaidu::Env
             error_and_exit_with "FATAL: Error parsing profile config file: #{file.relative_to?(Env.current_dir)}\n#{ex}"
           end
         end
+      end
+    end
+
+    private def load_sub_agents : SubAgentCatalog
+      if dir = profile_path
+        SubAgentCatalog.load(Path.new(dir, "subagents"))
+      else
+        SubAgentCatalog.new
       end
     end
 

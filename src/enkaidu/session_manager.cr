@@ -97,7 +97,10 @@ module Enkaidu
     # or `nil` on error. Track when it's a sub-agent so we can report how many sub-agents are nested
     def ask_forked_session(query : String, keep_history = false, exclude_last_turn = false,
                            sub_agent = false,
-                           render_mode : ScopedRenderer::Mode = ScopedRenderer::Mode::Passthrough) : String?
+                           render_mode : ScopedRenderer::Mode = ScopedRenderer::Mode::Passthrough,
+                           model : String? = nil,
+                           tools : Array(String)? = nil,
+                           sub_agent_guidance : String? = nil) : String?
       stack = current
       fork_renderer = if sub_agent
                         ScopedRenderer.new(parent: stack.session.renderer,
@@ -108,7 +111,10 @@ module Enkaidu
         keep_tools: true, keep_prompts: true,
         exclude_last_turn: exclude_last_turn,
         sub_agent: sub_agent,
-        renderer: fork_renderer)
+        renderer: fork_renderer,
+        model: model,
+        tools: tools,
+        sub_agent_guidance: sub_agent_guidance)
       session = stack.session
       session.renderer.session_pushed(depth: stack.depth, keep_history: keep_history,
         keep_tools: true, keep_prompts: true)
