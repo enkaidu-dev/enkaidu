@@ -67,7 +67,7 @@ build-release: build-webui dirs
 
 # Run all tests
 test:
-	$(CRYSTAL) spec -Dtest
+	$(CRYSTAL) spec -Dtest --order=random
 
 # Run tests in smaller batches to avoid OOM (mirrors the Linux CI job)
 test-split:
