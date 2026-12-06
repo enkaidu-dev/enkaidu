@@ -45,7 +45,8 @@ actions:
     command: make lint
     description: Run Crystal source linter (ameba)
   test:
-    command: make test
+    command: make test ARGS="$*"
+    param_expansion: true
     description: Run all tests (spectator)
   format:
     command: make format
