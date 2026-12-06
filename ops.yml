@@ -3,94 +3,63 @@ dependencies:
     - crystal
     - node
   custom:
-    - |
-      shards check || \
-        (shards install && \
-        mkdir -p bin && \
-        cp lib/ameba/bin/ameba.cr bin && \
-        crystal build -o bin/ameba bin/ameba.cr)
-    - cd webui && npm i && cd ..
+    - make deps
 hooks:
   before:
     - mkdir -p bin/release bin/debug
-forwards:
-  w: webui
 actions:
   build-webui:
-    command: cd webui && rm -rf dist && npm run build && cd ..
+    command: make build-webui
     description: Build the Svelte-based web UI
     alias: bwui
   build-release:
-    command: ops build-webui && SHARDS_BIN_PATH=bin/release shards --production build $BUILD_FLAGS $APP --release
+    command: make build-release
     description: Build for release
     alias: br
   build-debug:
-    command: SHARDS_BIN_PATH=bin/debug shards build $BUILD_FLAGS $APP --debug
+    command: make build-debug
     description: Build for development (debugging)
     aliases: [build, bd]
   install:
     description: Build a release and copy it into the '$INSTALL_DIR' folder with version appended.
-    command: |
-      BRANCH=$(git branch --show-current)
-      [ "$BRANCH" == "main" ] || echo 1>&2 "ops: WARNING: not on 'main' branch."
-
-      VERSION=$(grep -E '^version:' shard.yml | awk '{print $2}')
-      if [ -e "$INSTALL_DIR" ]; then
-        ops build-release && cp bin/release/$APP "$INSTALL_DIR/$APP-${VERSION}" && ops build-release
-      else
-        echo 1>&2 "ops: The directory '$INSTALL_DIR' does not exist."
-      fi
+    command: make install
   install-debug:
     description: Build a debug version of Enkaidu and copy it into the '$INSTALL_DIR' folder with version appended.
-    command: |
-      BRANCH=$(git branch --show-current)
-      [ "$BRANCH" == "main" ] || echo 1>&2 "ops: WARNING: not on 'main' branch."
-
-      VERSION=$(grep -E '^version:' shard.yml | awk '{print $2}')
-      if [ -e "$INSTALL_DIR" ]; then
-        ops bwui
-        ops build-debug -Dbake_webui_dist
-        cp bin/debug/$APP "$INSTALL_DIR/$APP-dbg-${VERSION}"
-        cp bin/debug/$APP.dwarf "$INSTALL_DIR/$APP-dbg-${VERSION}.dwarf"
-        # Build debug binary without baked webUI for direct use
-        ops build-debug
-      else
-        echo 1>&2 "ops: The directory '$INSTALL_DIR' does not exist."
-      fi
+    command: make install-debug
   run:
-    command: ops build-webui && ops build-debug && bin/debug/$APP
+    command: make run-debug
     description: Build and run the debug build of Enkaidu
     load_secrets: true
   run_release:
-    command: ops build-release && bin/release/$APP
+    command: make run-release
     alias: rr
     description: Build for release and then run the app
     load_secrets: true
   clean:
-    command: rm -rf bin/debug/* && rm -rf bin/release/* && rm -rf webui/dist
+    command: make clean
     description: Clear prior builds
   wipe:
-    command: crystal clear_cache && ops clean
+    command: make wipe
     description: Clear build caches and prior builds
   lint:
-    command: bin/ameba src/
+    command: make lint
     description: Run Crystal source linter (ameba)
   test:
-    command: crystal spec -Dtest
+    command: make test
     description: Run all tests (spectator)
   format:
-    command: crystal tool format src/
+    command: make format
     description: Run Crystal source linter (ameba)
     alias: fmt
   just-run-debug:
     alias: jrun
     description: Just run the debug build; assume `ops build` was run already.
-    command: bin/debug/$APP
+    command: make just-run-debug
     load_secrets: true
   just-run-release:
     alias: jrr
     description: Just run the release build; assume `ops br` was run already.
-    command: bin/release/$APP
+    command: make just-run-release
     load_secrets: true
 options:
   environment:

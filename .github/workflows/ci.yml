@@ -45,82 +45,42 @@ jobs:
             bin/ameba*
           key: ${{ matrix.os }}-shards-${{ hashFiles('**/shard.lock') }}
 
-      - name: Prepare and build webui
-        run: |
-          cd webui
-          npm i
-          npm run build
-          cd ..
+      # Bootstrap shards, ameba, and webui npm deps (idempotent when cache is warm:
+      # `shards check` short-circuits the install/ameba rebuild)
+      - name: Install dependencies
+        run: make deps
+
+      - name: Build webui
+        run: make build-webui
 
       # ---- Build debug release and run tests
 
-      - name: Install shards (Linux, macOS)
-        if: ${{ runner.os != 'Windows' }}
-        run: shards check || shards install
-
-      - name: Setup debug environment (Linux, macOS)
-        if: ${{ runner.os != 'Windows' }}
-        run: mkdir -p bin/debug
-
       - name: Run tests (Linux)
         if: ${{ runner.os == 'Linux' }}
-        # Split into separate runs to avoid OOM; first fail will exit
-        run: |
-          crystal spec -Dtest --order=random spec/app spec/unit/sucre
-          crystal spec -Dtest --order=random spec/unit/tools
-          crystal spec -Dtest --order=random spec/unit/llm
-          crystal spec -Dtest --order=random spec/unit/enkaidu/config* spec/unit/enkaidu/conditional* spec/unit/enkaidu/interrupt* spec/unit/enkaidu/tools
-          crystal spec -Dtest --order=random spec/unit/enkaidu/session_[a-f]*
-          crystal spec -Dtest --order=random spec/unit/enkaidu/session_[g-z]*
+        # Split into separate batches to avoid OOM (see Makefile test-split)
+        run: make test-split
 
       - name: Run tests (macOS)
         if: ${{ runner.os == 'macOS' }}
-        run: crystal spec -Dtest --order=random
+        run: make test
 
       # ---- Lint and format check on `ubuntu-latest`
-      - name: Build ameba  (Linux)
-        if: ${{ matrix.os == 'ubuntu-latest' }}
-        run: crystal build -Dpreview_mt -o bin/ameba lib/ameba/bin/ameba.cr
-
       - name: Build Debug (Linux)
         if: ${{ matrix.os == 'ubuntu-latest' }}
-        run: SHARDS_BIN_PATH=bin/debug shards build --debug
+        run: make build-debug
 
       - name: Check formatting (Linux)
         if: ${{ matrix.os == 'ubuntu-latest' }}
-        run: crystal tool format; git diff --exit-code src
+        run: |
+          make format
+          git diff --exit-code src
 
       - name: Run static code analysis (Linux)
         if: ${{ matrix.os == 'ubuntu-latest' }}
-        run: bin/ameba src/
+        run: make lint
 
       # ---- Build releases on all platforms
-
-      - name: Install shards
-        if: ${{ runner.os != 'Linux' }}
-        run: shards check --production || shards install --production
-
-      # Non-Windows
-      - name: Setup release environment
-        if: ${{ runner.os != 'Windows' }}
-        run: mkdir -p bin/release
-
+      # (make build-release builds the webui and output dirs itself; shards
+      # auto-installs production deps if missing)
       - name: Build Release
-        if: ${{ runner.os != 'Windows' }}
-        run: SHARDS_BIN_PATH=bin/release shards --production build --release
-
-      # Ah, Windows.
-      - name: Setup release environment (Windows)
-        if: ${{ runner.os == 'Windows' }}
-        shell: powershell
-        run: |
-          mkdir bin -ErrorAction SilentlyContinue
-          mkdir bin\release -ErrorAction SilentlyContinue
-
-      - name: Build Release (Windows)
-        if: ${{ runner.os == 'Windows' }}
-        shell: powershell
-        env:
-          SHARDS_BIN_PATH: "bin/release"
-        run: |
-          shards --production build --release
+        run: make build-release
