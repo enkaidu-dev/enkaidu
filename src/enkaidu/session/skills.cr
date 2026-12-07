@@ -40,7 +40,7 @@ module Enkaidu
 
         if sources.includes?(ProfileConfig::Session::SkillSource::External)
           (section.external || [] of String).each do |dir|
-            roots << Env::SkillCatalog::SourceRoot.new(expand_user_path(dir), :external)
+            roots << Env::SkillCatalog::SourceRoot.new(expand_ext_path(dir), :external)
           end
         end
 
@@ -70,13 +70,8 @@ module Enkaidu
         dir if Dir.exists?(dir)
       end
 
-      # Expands a leading `~` in a configured path; other paths are used as
-      # given (relative paths resolve against the current directory).
-      private def expand_user_path(path : String) : String
-        return path unless path.starts_with?("~/") || path == "~"
-        home = ENV["HOME"]?
-        return path if home.nil? || home.empty?
-        path == "~" ? home : File.join(home, path.lchop("~/"))
+      private def expand_ext_path(path : String) : String
+        File.expand_path(path)
       end
 
       # Scan the allowed skills roots and build the skill catalog. All
