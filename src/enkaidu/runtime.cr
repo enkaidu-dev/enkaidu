@@ -91,6 +91,13 @@ module Enkaidu
         if session_config.allow_shell_commands?
           session_manager.inject_function ShellCommandFunction.new(tool_context)
         end
+
+        # Skills are disabled by default; register `load_skill` only when the
+        # session's skill catalog is non-empty (which also means skills are
+        # enabled and at least one skill was discovered).
+        unless session.skill_catalog.empty?
+          session_manager.inject_function LoadSkillFunction.new(tool_context)
+        end
       end
 
       # HACK ALERT

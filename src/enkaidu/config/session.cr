@@ -34,6 +34,61 @@ module Enkaidu
       getter_with_presence toolsets, Array(String | NamedTuple(name: String, select: Array(String)))?
       getter_with_presence system_prompt_name, String?
 
+      # Skill discovery settings; skills are disabled unless `skills.allow`
+      # names at least one source.
+      getter_with_presence skills, Skills?
+
+      # The additive sources skills may be loaded from.
+      enum SkillSource
+        # `<cwd>/.enkaidu/skills`
+        Profile
+        # `~/.enkaidu/skills`
+        Home
+        # Every path listed in `Skills#external`
+        External
+      end
+
+      # The `session.skills` section.
+      class Skills < ConfigSerializable
+        # Source flags, e.g. `[profile, home, external]`. Held as strings
+        # (rather than `Array(SkillSource)`) so that an unrecognized flag can
+        # be warned about and ignored instead of aborting config parsing;
+        # see `#allow_sources` / `#unknown_allow`.
+        getter_with_presence allow, Array(String)?
+
+        # Directories scanned only when the `external` flag is allowed.
+        getter_with_presence external, Array(String)?
+
+        # `#allow` mapped to sources: valid flags only, deduplicated, in
+        # fixed precedence order (profile > home > external) regardless of
+        # the order written in the config file.
+        def allow_sources : Array(SkillSource)
+          valid = Set(SkillSource).new
+          flags.each do |flag|
+            if source = self.class.parse_source(flag)
+              valid << source
+            end
+          end
+          SkillSource.values.select { |source| valid.includes?(source) }
+        end
+
+        # Values in `#allow` that are not valid source flags; they are
+        # ignored (with a warning at the point of use), never fatal.
+        def unknown_allow : Array(String)
+          flags.select { |flag| self.class.parse_source(flag).nil? }
+        end
+
+        # `#allow` as a non-nil list.
+        protected def flags : Array(String)
+          allow || [] of String
+        end
+
+        # Case-insensitive lookup of a raw `allow` value.
+        def self.parse_source(flag : String) : SkillSource?
+          SkillSource.values.find { |source| source.to_s.compare(flag, case_insensitive: true) == 0 }
+        end
+      end
+
       def initialize; end
 
       protected def merge(from : Session)
@@ -48,7 +103,7 @@ module Enkaidu
         # Non-booleans
         {% for name in [
                          :provider_type, :model, :exclude_past_reasoning, :input_history_file,
-                         :mcp_servers, :toolsets, :system_prompt_name,
+                         :mcp_servers, :toolsets, :system_prompt_name, :skills,
                        ] %}
         @{{ name.id }} = from.{{ name.id }} if from.{{ name.id }}_present?
         {% end %}

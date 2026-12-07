@@ -68,6 +68,10 @@ module Enkaidu
     include Session::Prompts
     include Session::SystemPrompts
     include Session::McpServers
+    include Session::Skills
+
+    # Memoized skills catalog, loaded lazily on first access
+    @skill_catalog : Env::SkillCatalog? = nil
 
     getter id = UUID.v7.to_s
     getter unique_model_name : String?
@@ -467,6 +471,10 @@ module Enkaidu
       </stateful>
       STATEFUL
 
+    private SYSPROMPT_SKILLS = <<-SKILLS
+      Skills are reusable instruction documents that carry detailed guidance for specific tasks or domains. Only load a skill when it is relevant to the current task; its full instructions arrive only on demand.
+      SKILLS
+
     private SYSPROMPT_WEBUI = <<-WEBUI
       <web-ui>
       You are presenting via a graphical UI. Please consider the following iff the user asks for:
@@ -505,13 +513,13 @@ module Enkaidu
                         "\n#{opts.profile.sub_agents.to_prompt_xml}"
                       end}#{if allow_global_state?
                               SYSPROMPT_GLOBAL_STATE
-                            end}#{if allow_tool_discovery?
-                                    SYSPROMPT_TOOL_DISCOVERY
-                                  end}#{if opts.webui?
-                                          SYSPROMPT_WEBUI
-                                        end}#{if prompt = override_system_prompt
-                                                "\n<additional-guidance>\n#{prompt.strip}\n</additional-guidance>"
-                                              end}
+                            end}#{skills_system_prompt_section}#{if allow_tool_discovery?
+                                                                   SYSPROMPT_TOOL_DISCOVERY
+                                                                 end}#{if opts.webui?
+                                                                         SYSPROMPT_WEBUI
+                                                                       end}#{if prompt = override_system_prompt
+                                                                               "\n<additional-guidance>\n#{prompt.strip}\n</additional-guidance>"
+                                                                             end}
         WRAPPED
     end
 
