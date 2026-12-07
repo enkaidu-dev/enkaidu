@@ -42,14 +42,16 @@ actions:
     command: make wipe
     description: Clear build caches and prior builds
   lint:
-    command: make lint
+    command: make lint ARGS="$*"
+    param_expansion: true
     description: Run Crystal source linter (ameba)
   test:
     command: make test ARGS="$*"
     param_expansion: true
     description: Run all tests (spectator)
   format:
-    command: make format
+    command: make format ARGS="$*"
+    param_expansion: true
     description: Run Crystal source linter (ameba)
     alias: fmt
   just-run-debug:
