@@ -18,26 +18,26 @@ environment ?= dev
 # Show available targets (mirrors `ops` action list)
 help:
 	@echo "Available targets:"
-	@echo "  help              Show this help message"
-	@echo "  deps              Bootstrap dependencies (shards + ameba + webui npm)"
-	@echo "  dirs              Ensure output directories exist"
-	@echo "  w                 Forward to build-webui (ops 'w: webui' forward)"
-	@echo "  build-webui       Build the Svelte-based web UI"
-	@echo "  build-debug       Build for development (debugging)"
-	@echo "                    e.g. make build-debug BUILD_FLAGS=\"-Dfoo\""
-	@echo "  build-release     Build for release"
-	@echo "  test              Run all tests"
-	@echo "  test-split        Run tests in smaller batches (mirrors CI, avoids OOM)"
-	@echo "  lint              Run Crystal source linter (ameba)"
-	@echo "  format            Format Crystal sources"
-	@echo "  clean             Clear prior builds"
-	@echo "  wipe              Clear build caches and prior builds"
-	@echo "  run-debug         Build and run the debug build"
-	@echo "  run-release       Build and run the release build"
-	@echo "  just-run-debug    Just run the debug build (jrun)"
-	@echo "  just-run-release  Just run the release build (jrr)"
-	@echo "  install           Build release and install into INSTALL_DIR ($(INSTALL_DIR))"
-	@echo "  install-debug     Build debug and install into INSTALL_DIR ($(INSTALL_DIR))"
+	@echo "  help                   Show this help message"
+	@echo "  deps                   Bootstrap dependencies (shards + ameba + webui npm)"
+	@echo "  dirs                   Ensure output directories exist"
+	@echo "  w                      Forward to build-webui (ops 'w: webui' forward)"
+	@echo "  build-webui, bwui      Build the Svelte-based web UI"
+	@echo "  build-debug, build     Build for development (debugging)"
+	@echo "                         e.g. make build-debug BUILD_FLAGS=\"-Dfoo\""
+	@echo "  build-release          Build for release"
+	@echo "  test                   Run all tests"
+	@echo "  test-split             Run tests in smaller batches (mirrors CI, avoids OOM)"
+	@echo "  lint                   Run Crystal source linter (ameba)"
+	@echo "  format                 Format Crystal sources"
+	@echo "  clean                  Clear prior builds"
+	@echo "  wipe                   Clear build caches and prior builds"
+	@echo "  run-debug              Build and run the debug build"
+	@echo "  run-release            Build and run the release build"
+	@echo "  just-run-debug, jrun   Just run the debug build (jrun)"
+	@echo "  just-run-release, jrr  Just run the release build (jrr)"
+	@echo "  install                Build release and install into INSTALL_DIR ($(INSTALL_DIR))"
+	@echo "  install-debug          Build debug and install into INSTALL_DIR ($(INSTALL_DIR))"
 
 # Support loading encrypted environment vars using `ejson` for commands
 # that need API keys
@@ -59,15 +59,12 @@ deps:
 dirs:
 	mkdir -p bin/release bin/debug
 
-# Forward to build-webui (ops had `w: webui` forward)
-w: build-webui
-
 # Build the Svelte-based web UI
-build-webui:
+build-webui bwui:
 	cd webui && rm -rf dist && npm run build && cd ..
 
 # Build for development (debugging)
-build-debug: dirs
+build-debug build: dirs
 	SHARDS_BIN_PATH=bin/debug $(SHARDS) build $(BUILD_FLAGS) $(APP) --debug
 
 # Build for release (web UI must be built first so it can be baked in)
