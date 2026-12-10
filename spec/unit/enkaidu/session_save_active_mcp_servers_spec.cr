@@ -6,7 +6,9 @@ class MockMcpTransport < MCPC::Transport
   property mcp_protocol_version : String? = nil
 
   def close; end
+
   def post(body, & : JSON::Any | MCPC::Transport::ErrorDetails ->); end
+
   def notify(body, & : JSON::Any | MCPC::Transport::ErrorDetails ->); end
 end
 

@@ -31,7 +31,6 @@ Spectator.describe "Enkaidu::Session fork with exclude_last_turn" do
       Wiretap.intercept(LLMSpecHelpers::NON_STREAMING_ASK_TRANSCRIPT) { parent.ask_sync("Second prompt") }
       Wiretap.configure { |c| c.record_mode = prev_mode }
 
-
       # Ensure parent has more content than the forked one (checked later)
 
       # Fork excluding the last turn

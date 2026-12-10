@@ -25,9 +25,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "returns one replacement and a single hunk" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "old",
-        "new_str"   => "new",
+        "path"    => file_path,
+        "old_str" => "old",
+        "new_str" => "new",
       }.to_json))
       result = JSON.parse(result_json).as_h
 
@@ -37,9 +37,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "writes the correct content to the file" do
       runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "old",
-        "new_str"   => "new",
+        "path"    => file_path,
+        "old_str" => "old",
+        "new_str" => "new",
       }.to_json))
 
       expect(File.read(file_path)).to eq "first line new text\nsecond line old text\nthird line"
@@ -47,9 +47,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "includes the correct before and after in the hunk" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "old",
-        "new_str"   => "new",
+        "path"    => file_path,
+        "old_str" => "old",
+        "new_str" => "new",
       }.to_json))
       result = JSON.parse(result_json).as_h
       hunk = result["changes"].as_a.first.as_h
@@ -61,9 +61,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "returns the file_path in the response" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "old",
-        "new_str"   => "new",
+        "path"    => file_path,
+        "old_str" => "old",
+        "new_str" => "new",
       }.to_json))
       result = JSON.parse(result_json).as_h
 
@@ -153,9 +153,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "returns the correct replacement count" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "old",
-        "new_str"   => "new",
+        "path"       => file_path,
+        "old_str"    => "old",
+        "new_str"    => "new",
         "occurrence" => -1,
       }.to_json))
       result = JSON.parse(result_json).as_h
@@ -165,9 +165,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "writes all replacements to the file" do
       runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "old",
-        "new_str"   => "new",
+        "path"       => file_path,
+        "old_str"    => "old",
+        "new_str"    => "new",
         "occurrence" => -1,
       }.to_json))
 
@@ -176,9 +176,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "merges close hunks into a single change entry" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "old",
-        "new_str"   => "new",
+        "path"       => file_path,
+        "old_str"    => "old",
+        "new_str"    => "new",
         "occurrence" => -1,
       }.to_json))
       result = JSON.parse(result_json).as_h
@@ -189,9 +189,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "the merged hunk before contains all original matches" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "old",
-        "new_str"   => "new",
+        "path"       => file_path,
+        "old_str"    => "old",
+        "new_str"    => "new",
         "occurrence" => -1,
       }.to_json))
       result = JSON.parse(result_json).as_h
@@ -204,9 +204,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "the merged hunk after has all replacements applied" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "old",
-        "new_str"   => "new",
+        "path"       => file_path,
+        "old_str"    => "old",
+        "new_str"    => "new",
         "occurrence" => -1,
       }.to_json))
       result = JSON.parse(result_json).as_h
@@ -233,9 +233,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "returns separate change entries for each distant match" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "target",
-        "new_str"   => "replaced",
+        "path"       => file_path,
+        "old_str"    => "target",
+        "new_str"    => "replaced",
         "occurrence" => -1,
       }.to_json))
       result = JSON.parse(result_json).as_h
@@ -246,9 +246,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "reports correct line ranges for each hunk" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "target",
-        "new_str"   => "replaced",
+        "path"       => file_path,
+        "old_str"    => "target",
+        "new_str"    => "replaced",
         "occurrence" => -1,
       }.to_json))
       result = JSON.parse(result_json).as_h
@@ -261,9 +261,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "each hunk only shows its own region" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "target",
-        "new_str"   => "replaced",
+        "path"       => file_path,
+        "old_str"    => "target",
+        "new_str"    => "replaced",
         "occurrence" => -1,
       }.to_json))
       result = JSON.parse(result_json).as_h
@@ -282,9 +282,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "combines matches separated by only one line into a single hunk" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "match_",
-        "new_str"   => "replaced_",
+        "path"       => file_path,
+        "old_str"    => "match_",
+        "new_str"    => "replaced_",
         "occurrence" => -1,
       }.to_json))
       result = JSON.parse(result_json).as_h
@@ -301,9 +301,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "handles a match on the first line without going below line 1" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "alpha",
-        "new_str"   => "ALPHA",
+        "path"    => file_path,
+        "old_str" => "alpha",
+        "new_str" => "ALPHA",
       }.to_json))
       result = JSON.parse(result_json).as_h
       hunk = result["changes"].as_a.first.as_h
@@ -313,9 +313,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "handles a match on the last line without exceeding total lines" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "gamma",
-        "new_str"   => "GAMMA",
+        "path"    => file_path,
+        "old_str" => "gamma",
+        "new_str" => "GAMMA",
       }.to_json))
       result = JSON.parse(result_json).as_h
       hunk = result["changes"].as_a.first.as_h
@@ -325,9 +325,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "the hunk for the first line includes all available context below" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "alpha",
-        "new_str"   => "ALPHA",
+        "path"    => file_path,
+        "old_str" => "alpha",
+        "new_str" => "ALPHA",
       }.to_json))
       result = JSON.parse(result_json).as_h
       hunk = result["changes"].as_a.first.as_h
@@ -343,9 +343,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "replaces a multi-line block correctly" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "old_a\nold_b\nold_c",
-        "new_str"   => "new_block",
+        "path"    => file_path,
+        "old_str" => "old_a\nold_b\nold_c",
+        "new_str" => "new_block",
       }.to_json))
       result = JSON.parse(result_json).as_h
 
@@ -354,9 +354,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "writes the correct file content" do
       runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "old_a\nold_b\nold_c",
-        "new_str"   => "new_block",
+        "path"    => file_path,
+        "old_str" => "old_a\nold_b\nold_c",
+        "new_str" => "new_block",
       }.to_json))
 
       expect(File.read(file_path)).to eq "line one\nnew_block\nline five\n"
@@ -364,9 +364,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "spans the correct line range in the hunk" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "old_a\nold_b\nold_c",
-        "new_str"   => "new_block",
+        "path"    => file_path,
+        "old_str" => "old_a\nold_b\nold_c",
+        "new_str" => "new_block",
       }.to_json))
       result = JSON.parse(result_json).as_h
       hunk = result["changes"].as_a.first.as_h
@@ -383,9 +383,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "replaces one line with multiple lines" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "single line",
-        "new_str"   => "first replacement\nsecond replacement\nthird replacement",
+        "path"    => file_path,
+        "old_str" => "single line",
+        "new_str" => "first replacement\nsecond replacement\nthird replacement",
       }.to_json))
       result = JSON.parse(result_json).as_h
 
@@ -395,9 +395,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "the before hunk shows the original single line" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "single line",
-        "new_str"   => "first replacement\nsecond replacement\nthird replacement",
+        "path"    => file_path,
+        "old_str" => "single line",
+        "new_str" => "first replacement\nsecond replacement\nthird replacement",
       }.to_json))
       result = JSON.parse(result_json).as_h
       hunk = result["changes"].as_a.first.as_h
@@ -407,9 +407,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "the after hunk shows the expanded lines" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "single line",
-        "new_str"   => "first replacement\nsecond replacement\nthird replacement",
+        "path"    => file_path,
+        "old_str" => "single line",
+        "new_str" => "first replacement\nsecond replacement\nthird replacement",
       }.to_json))
       result = JSON.parse(result_json).as_h
       hunk = result["changes"].as_a.first.as_h
@@ -426,9 +426,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "replaces correctly" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "old",
-        "new_str"   => "new",
+        "path"    => file_path,
+        "old_str" => "old",
+        "new_str" => "new",
       }.to_json))
       result = JSON.parse(result_json).as_h
 
@@ -438,9 +438,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "the hunk covers only line 1" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "old",
-        "new_str"   => "new",
+        "path"    => file_path,
+        "old_str" => "old",
+        "new_str" => "new",
       }.to_json))
       result = JSON.parse(result_json).as_h
       hunk = result["changes"].as_a.first.as_h
@@ -456,9 +456,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
   context "fails when the target file does not exist" do
     it "returns an error" do
       result_json = runner.execute(JSON.parse({
-        "path" => "nonexistent.txt",
-        "old_str"   => "any",
-        "new_str"   => "thing",
+        "path"    => "nonexistent.txt",
+        "old_str" => "any",
+        "new_str" => "thing",
       }.to_json))
       result = JSON.parse(result_json).as_h
 
@@ -473,9 +473,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "returns an error mentioning the missing string" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "missing",
-        "new_str"   => "something",
+        "path"    => file_path,
+        "old_str" => "missing",
+        "new_str" => "something",
       }.to_json))
       result = JSON.parse(result_json).as_h
 
@@ -485,9 +485,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "does not modify the file" do
       runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "missing",
-        "new_str"   => "something",
+        "path"    => file_path,
+        "old_str" => "missing",
+        "new_str" => "something",
       }.to_json))
 
       expect(File.read(file_path)).to eq content
@@ -510,8 +510,8 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "returns an error when old_str is missing" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "new_str"   => "other",
+        "path"    => file_path,
+        "new_str" => "other",
       }.to_json))
       result = JSON.parse(result_json).as_h
 
@@ -520,8 +520,8 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "returns an error when new_str is missing" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "some",
+        "path"    => file_path,
+        "old_str" => "some",
       }.to_json))
       result = JSON.parse(result_json).as_h
 
@@ -534,9 +534,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "returns an error" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "test",
-        "new_str"   => "changed",
+        "path"    => file_path,
+        "old_str" => "test",
+        "new_str" => "changed",
       }.to_json))
       result = JSON.parse(result_json).as_h
 
@@ -554,9 +554,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "deletes the matched text" do
       runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "\nremove me",
-        "new_str"   => "",
+        "path"    => file_path,
+        "old_str" => "\nremove me",
+        "new_str" => "",
       }.to_json))
 
       expect(File.read(file_path)).to eq "keep this\nkeep this too"
@@ -564,9 +564,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "reports the hunk for the deletion" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "\nremove me",
-        "new_str"   => "",
+        "path"    => file_path,
+        "old_str" => "\nremove me",
+        "new_str" => "",
       }.to_json))
       result = JSON.parse(result_json).as_h
       hunk = result["changes"].as_a.first.as_h
@@ -582,9 +582,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "replaces Unicode text correctly" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "→",
-        "new_str"   => "⇒",
+        "path"    => file_path,
+        "old_str" => "→",
+        "new_str" => "⇒",
       }.to_json))
       result = JSON.parse(result_json).as_h
 
@@ -599,9 +599,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "matches with exact indentation (spaces)" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "  indented line",
-        "new_str"   => "  changed line",
+        "path"    => file_path,
+        "old_str" => "  indented line",
+        "new_str" => "  changed line",
       }.to_json))
       result = JSON.parse(result_json).as_h
 
@@ -611,9 +611,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "does not match when tabs are used instead of spaces" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "\tindented line",
-        "new_str"   => "changed line",
+        "path"    => file_path,
+        "old_str" => "\tindented line",
+        "new_str" => "changed line",
       }.to_json))
       result = JSON.parse(result_json).as_h
 
@@ -629,9 +629,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
     it "still matches substrings (exact byte matching, not word boundaries)" do
       # The tool does byte-for-byte matching, so "cat" matches in all three words
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "cat",
-        "new_str"   => "dog",
+        "path"       => file_path,
+        "old_str"    => "cat",
+        "new_str"    => "dog",
         "occurrence" => -1,
       }.to_json))
       result = JSON.parse(result_json).as_h
@@ -646,9 +646,9 @@ Spectator.describe Tools::TextEditing::ReplaceTextInTextFileTool do
 
     it "replaces on the last line correctly" do
       result_json = runner.execute(JSON.parse({
-        "path" => file_path,
-        "old_str"   => "no newline",
-        "new_str"   => "has newline",
+        "path"    => file_path,
+        "old_str" => "no newline",
+        "new_str" => "has newline",
       }.to_json))
       result = JSON.parse(result_json).as_h
 

@@ -29,7 +29,7 @@ module Enkaidu
         tools_arr = args[PARAM_TOOLS]?.try(&.as_a?) || return error_response("Required `tools` was not specified")
         tool_names = tools_arr.map(&.as_s)
         if user_confirms?(tool_names)
-          loaded = func.runtime.session.load_tools_across_toolsets(tool_names)
+          loaded = func.context.current_session.load_tools_across_toolsets(tool_names)
           not_loaded = tool_names.reject { |name| loaded.any?(&.[RESPONSE_TOOL].==(name)) }
           if loaded.size.zero?
             error_response("None of the tools were installed.")
@@ -52,7 +52,7 @@ module Enkaidu
 
       def user_confirms?(tool_names)
         description = "The agent's AI model wants to load the following tools:"
-        func.runtime.renderer.user_confirm_security_question?(description, tool_names)
+        func.context.renderer.ask_confirmation?(description, tool_names)
       end
     end
   end

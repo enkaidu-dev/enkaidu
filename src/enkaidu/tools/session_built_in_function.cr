@@ -1,18 +1,18 @@
 require "../../tools/built_in_function"
-require "../runtime"
+require "./tool_context"
 
 module Enkaidu
   # All built-in tools subclass `BuiltInFunction`
   abstract class SessionBuiltInFunction < LLM::LocalFunction
     include Tools::ParamNames
 
-    # Use the runtime to access Enkaidu session management
-    protected getter runtime : Runtime
+    # Use the context to access Enkaidu capabilities
+    protected getter context : ToolContext
 
-    # Create an Enkaidu runtime-specific built-in function type.
-    def initialize(@runtime)
+    # Create an Enkaidu context-specific built-in function type.
+    def initialize(@context : ToolContext)
       super("Session Built-ins",
-        settings: runtime.options.config.tool_settings_by_name(self.name))
+        settings: context.config.tool_settings_by_name(self.name))
 
       # All built-in tools ask for a reason for the tool call so that Enkaidu can
       # show a friendly reason
