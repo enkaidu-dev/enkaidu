@@ -32,8 +32,9 @@ Spectator.describe "Slash /session save" do
   include EnkaiduSessionWiretapHelpers
 
   # Unique tmp file per example; removed even on failure.
-  def with_save_path
+  def with_save_path(&)
     path = Path.new("tmp", "session_slash_save_spec_#{UUID.random}.jsonl")
+    Dir.mkdir_p(path.dirname)
     begin
       yield path
     ensure
