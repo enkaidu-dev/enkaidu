@@ -70,7 +70,9 @@ module Tools::Web
       end
 
       protected def get_response(url, headers, &)
-        HTTP::Client.get(url, headers) { |response| yield response }
+        func.with_progress("Fetching") do
+          HTTP::Client.get(url, headers) { |response| yield response }
+        end
       end
 
       # Create an error response as a JSON string

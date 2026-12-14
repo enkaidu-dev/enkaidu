@@ -12,12 +12,18 @@ module Enkaidu
 
     getter config : Config
     getter cordon_policy : Cordon::Policy?
-    getter session_manager : SessionManager
+    @session_manager : SessionManager?
+    @session : Session?
 
     def initialize(@renderer : SessionRenderer,
                    @config : Config,
-                   @session_manager : SessionManager,
-                   @cordon_policy : Cordon::Policy? = nil)
+                   @session_manager : SessionManager? = nil,
+                   @cordon_policy : Cordon::Policy? = nil,
+                   @session : Session? = nil)
+    end
+
+    def session_manager : SessionManager
+      @session_manager || raise UnexpectedError.new("SessionManager not available in ToolContext")
     end
 
     def global_state
@@ -25,7 +31,7 @@ module Enkaidu
     end
 
     def current_session : Session
-      session_manager.current.session
+      @session || session_manager.current.session
     end
 
     def with_progress(label : String, &)
