@@ -69,6 +69,7 @@ Spectator.describe "Slash /session load" do
   # Unique tmp file per example; removed even on failure.
   def with_load_path
     path = Path.new("tmp", "session_slash_load_spec_#{UUID.random}.jsonl")
+    Dir.mkdir_p(path.dirname)
     begin
       yield path
     ensure
