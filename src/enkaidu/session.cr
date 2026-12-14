@@ -672,6 +672,16 @@ module Enkaidu
       end
     end
 
+    def with_progress(label : String, &)
+      progress = Progress.new(label, interrupt_handler: interrupt_handler)
+      progress.start
+      begin
+        yield progress
+      ensure
+        progress.stop
+      end
+    end
+
     private def track_and_time(label, &)
       progress = Progress.new(label, interrupt_handler: interrupt_handler)
       report_time_taken(prefix: "Total ") do

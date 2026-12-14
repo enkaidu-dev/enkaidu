@@ -296,12 +296,14 @@ module Enkaidu
         end
 
         # Check
-        result = if func.execute_through_shell?
-                   Cordon.run([cmd], cmd_policy, shell: true)
-                 else
-                   argv = Process.parse_arguments(cmd)
-                   Cordon.run(argv, cmd_policy)
-                 end
+        result = func.context.with_progress("Running") do
+          if func.execute_through_shell?
+            Cordon.run([cmd], cmd_policy, shell: true)
+          else
+            argv = Process.parse_arguments(cmd)
+            Cordon.run(argv, cmd_policy)
+          end
+        end
         {exit_code: result.exit_code, stdout: result.stdout, stderr: result.stderr}
       end
 

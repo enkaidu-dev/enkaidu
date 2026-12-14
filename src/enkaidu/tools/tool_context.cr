@@ -27,5 +27,11 @@ module Enkaidu
     def current_session : Session
       session_manager.current.session
     end
+
+    def with_progress(label : String, &)
+      current_session.with_progress(label) do |progress|
+        yield progress
+      end
+    end
   end
 end

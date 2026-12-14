@@ -65,7 +65,10 @@ module Enkaidu
       # String with the JSON value.
       def execute(args : JSON::Any) : String
         func.cli.renderer.mcp_calling_tool(func.mcpc.uri, func.name, args)
-        if result = func.mcpc.call_tool(func.name, args.as_h)
+        result = func.cli.with_progress("Calling #{func.name}") do
+          func.mcpc.call_tool(func.name, args.as_h)
+        end
+        if result
           result = result.to_json
           func.cli.renderer.mcp_calling_tool_result(func.mcpc.uri, func.name, result)
           result
