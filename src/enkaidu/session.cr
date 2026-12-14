@@ -485,6 +485,14 @@ module Enkaidu
       </web-ui>
       WEBUI
 
+    # Re-render the system prompt from the current profile/config state and
+    # apply it to this session's chat, so that runtime changes (e.g. a
+    # refreshed skill or sub-agent catalog) take effect without restarting
+    # the session.
+    def refresh_system_message : Nil
+      @chat.with_system_message(system_prompt(nil))
+    end
+
     private def system_prompt(override_system_prompt : String?)
       <<-WRAPPED
         You are Enkaidu, a capable assistant with tool calling and the ability to handle complex requests with planning and consideration.

@@ -1,7 +1,7 @@
 require "./session_renderer"
 
 module Enkaidu
-  # A SessionRenderer wrapper for forked/sub-agent sessions that decouples
+  # A SessionRenderer wrapper for forked/sub_agent sessions that decouples
   # sub-agent output from the parent renderer.
   #
   # One-way `RenderEvent`s are handled according to `mode`:

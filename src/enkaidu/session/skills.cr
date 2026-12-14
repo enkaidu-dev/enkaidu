@@ -106,6 +106,17 @@ module Enkaidu
         @skill_catalog ||= load_skill_catalog
       end
 
+      # Rescan the allowed skill source roots, rebuild this session's skill
+      # catalog, and re-render the system prompt so the `<skills>` section
+      # reflects the refreshed catalog. Newly installed skills are picked up
+      # without exiting the session.
+      def refresh_skill_catalog : Env::SkillCatalog
+        @skill_catalog = nil
+        catalog = skill_catalog
+        @chat.with_system_message(system_prompt(nil))
+        catalog
+      end
+
       # The `<skills>` section of the system prompt, or nil when skills are
       # disabled or the catalog is empty.
       private def skills_system_prompt_section : String?

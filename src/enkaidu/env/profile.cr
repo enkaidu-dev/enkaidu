@@ -112,6 +112,12 @@ module Enkaidu::Env
       end
     end
 
+    # Rescan the profile's `subagents/` folder and return the freshly loaded
+    # sub-agent catalog, replacing the previously loaded one.
+    def reload_sub_agents : SubAgentCatalog
+      @sub_agents = load_sub_agents
+    end
+
     # Load YAML files in the `prompts/` folder as `Config::Prompt`
     private def load_prompts
       prompts = {} of String => Config::Prompt
