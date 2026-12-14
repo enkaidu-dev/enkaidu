@@ -61,12 +61,28 @@ module Enkaidu
             tmp_{{ var }}[name] = gsub_with_env(value)
           end
           @{{ var }} = tmp_{{ var }}
+        {% elsif typ == Hash(String, String)? %}   # nillable hash
+          if it_{{ var }} = @{{ var }}
+            tmp_{{ var }} = {{ typ }}.new
+            it_{{ var }}.each do |name, value|
+              tmp_{{ var }}[name] = gsub_with_env(value)
+            end
+            @{{ var }} = tmp_{{ var }}
+          end
         {% elsif typ == Array(String) %}
           tmp_{{ var }} = [] of String
           {{ var }}.each do |value|
             tmp_{{ var }} << gsub_with_env(value)
           end
           @{{ var }} = tmp_{{ var }}
+        {% elsif typ == Array(String)? %}   # nillable array
+          if it_{{ var }} = @{{ var }}
+            tmp_{{ var }} = [] of String
+            it_{{ var }}.each do |value|
+              tmp_{{ var }} << gsub_with_env(value)
+            end
+            @{{ var }} = tmp_{{ var }}
+          end
         {% end %}
       {% end %}
       {% end %}

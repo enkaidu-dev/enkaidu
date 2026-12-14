@@ -26,9 +26,9 @@ Spectator.describe Tools::TextLineEditing::ReplaceLinesInTextFileTool do
 
     it "succeeds and reports replacement of one line" do
       args = {
-        "path"  => file_path,
+        "path"       => file_path,
         "line_range" => [2, 2],
-        "text"    => "new line",
+        "text"       => "new line",
       }
       result_json = runner.execute(JSON.parse(args.to_json))
       result = JSON.parse(result_json).as_h
@@ -49,9 +49,9 @@ Spectator.describe Tools::TextLineEditing::ReplaceLinesInTextFileTool do
 
     it "replaces lines 2 to 3 with new content" do
       args = {
-        "path"  => file_path,
+        "path"       => file_path,
         "line_range" => [2, 3],
-        "text"    => "replaced line A\nreplaced line B",
+        "text"       => "replaced line A\nreplaced line B",
       }
       result_json = runner.execute(JSON.parse(args.to_json))
       result = JSON.parse(result_json).as_h
@@ -71,9 +71,9 @@ Spectator.describe Tools::TextLineEditing::ReplaceLinesInTextFileTool do
 
     it "replaces all lines with new content" do
       args = {
-        "path"  => file_path,
+        "path"       => file_path,
         "line_range" => [1, -1],
-        "text"    => "NEW ENTIRE FILE",
+        "text"       => "NEW ENTIRE FILE",
       }
       result_json = runner.execute(JSON.parse(args.to_json))
       result = JSON.parse(result_json).as_h
@@ -93,9 +93,9 @@ Spectator.describe Tools::TextLineEditing::ReplaceLinesInTextFileTool do
   context "fails when the target file does not exist" do
     it "returns an error" do
       args = {
-        "path"  => "nonexistent.txt",
+        "path"       => "nonexistent.txt",
         "line_range" => [1, 1],
-        "text"    => "anything",
+        "text"       => "anything",
       }
       result_json = runner.execute(JSON.parse(args.to_json))
       result = JSON.parse(result_json).as_h
@@ -111,9 +111,9 @@ Spectator.describe Tools::TextLineEditing::ReplaceLinesInTextFileTool do
 
     it "returns an error" do
       args = {
-        "path"  => file_path,
+        "path"       => file_path,
         "line_range" => [3, 2], # start > end
-        "text"    => "new",
+        "text"       => "new",
       }
       result_json = runner.execute(JSON.parse(args.to_json))
       result = JSON.parse(result_json).as_h
@@ -129,9 +129,9 @@ Spectator.describe Tools::TextLineEditing::ReplaceLinesInTextFileTool do
 
     it "returns an error" do
       args = {
-        "path"  => file_path,
+        "path"       => file_path,
         "line_range" => ["a", "b"], # not integers
-        "text"    => "new",
+        "text"       => "new",
       }
       result_json = runner.execute(JSON.parse(args.to_json))
       result = JSON.parse(result_json).as_h
@@ -146,9 +146,9 @@ Spectator.describe Tools::TextLineEditing::ReplaceLinesInTextFileTool do
 
     it "returns an error" do
       args = {
-        "path"  => file_path,
+        "path"       => file_path,
         "line_range" => [1, 1],
-        "text"    => "new",
+        "text"       => "new",
       }
       result_json = runner.execute(JSON.parse(args.to_json))
       result = JSON.parse(result_json).as_h
@@ -164,9 +164,9 @@ Spectator.describe Tools::TextLineEditing::ReplaceLinesInTextFileTool do
 
     it "returns an error" do
       args = {
-        "path"  => file_path,
+        "path"       => file_path,
         "line_range" => [1, 2],
-        "text"    => nil,
+        "text"       => nil,
       }
       result_json = runner.execute(JSON.parse(args.to_json))
       result = JSON.parse(result_json).as_h

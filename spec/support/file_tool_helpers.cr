@@ -62,13 +62,13 @@ module AudioToolSpecFixtures
       "\x02\x00" +         # block align: 2
       "\x10\x00" +         # bits per sample: 16
       "data" +
-      "\x00\x00\x00\x00"   # data size: 0
+      "\x00\x00\x00\x00" # data size: 0
   end
 
   # An MP3 file starting with an ID3v2.4 tag.
   def mp3_bytes : String
     "ID3" +
-      "\x04\x00\x00" +    # version 2.4, no flags
+      "\x04\x00\x00" +     # version 2.4, no flags
       "\x00\x00\x00\x00" + # tag size: 0
       "\xFF\xFB\x90\x00"   # MPEG frame sync
   end
@@ -78,7 +78,7 @@ end
 module ImageToolSpecFixtures
   # A PNG signature followed by an IHDR chunk (1x1, 8-bit RGB).
   def png_bytes : String
-    "\x89PNG\r\n\x1A\n" + # PNG signature
+    "\x89PNG\r\n\x1A\n" +  # PNG signature
       "\x0D\x00\x00\x00" + # IHDR chunk length: 13
       "IHDR" +
       "\x01\x00\x00\x00" + # width: 1

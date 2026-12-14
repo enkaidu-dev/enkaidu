@@ -52,7 +52,7 @@ module Enkaidu
           case prompt
           when MCPPrompt
             renderer.warning_with("Including attachments not supported for MCP prompts. Sorry.") if attach
-            arg_inputs = renderer.mcp_prompt_ask_input(prompt)
+            arg_inputs = renderer.ask_inputs(prompt)
             unless (prompt_result = prompt.render(arg_inputs)).nil?
               text_count = 0
               chat.import(prompt_result, emit: true) do |chat_ev|
@@ -61,7 +61,7 @@ module Enkaidu
               re_ask_sync(response_json_schema: response_schema)
             end
           when TemplatePrompt
-            arg_inputs = renderer.user_prompt_ask_input(prompt, params)
+            arg_inputs = renderer.ask_inputs(prompt, params)
             prompt_text = prompt.render(arg_inputs, profile: opts.profile)
             ask_sync(query: prompt_text,
               attach: attach,

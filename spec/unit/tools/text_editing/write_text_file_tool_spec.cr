@@ -35,8 +35,8 @@ Spectator.describe Tools::TextEditing::WriteTextFileTool do
 
     it "succeeds and writes the content correctly" do
       args = {
-        "path" => file_path,
-        "content"   => content,
+        "path"    => file_path,
+        "content" => content,
       }
 
       result_json = runner.execute(JSON.parse(args.to_json))
@@ -54,8 +54,8 @@ Spectator.describe Tools::TextEditing::WriteTextFileTool do
 
     it "creates directories and writes the file" do
       args = {
-        "path" => nested_path,
-        "content"   => content,
+        "path"    => nested_path,
+        "content" => content,
       }
 
       result_json = runner.execute(JSON.parse(args.to_json))
@@ -75,7 +75,7 @@ Spectator.describe Tools::TextEditing::WriteTextFileTool do
 
     it "succeeds and replaces the old content" do
       args = {
-        "path" => file_path,
+        "path"      => file_path,
         "content"   => new_content,
         "overwrite" => true,
       }
@@ -133,7 +133,7 @@ Spectator.describe Tools::TextEditing::WriteTextFileTool do
 
     it "returns an error without modifying the file" do
       args = {
-        "path" => file_path,
+        "path"      => file_path,
         "content"   => "new content",
         "overwrite" => false,
       }
@@ -155,8 +155,8 @@ Spectator.describe Tools::TextEditing::WriteTextFileTool do
 
     it "returns an error without overwrite param" do
       args = {
-        "path" => file_path,
-        "content"   => "new content",
+        "path"    => file_path,
+        "content" => "new content",
         # overwrite not provided, defaults to false
       }
 
@@ -173,8 +173,8 @@ Spectator.describe Tools::TextEditing::WriteTextFileTool do
 
     it "returns an error" do
       args = {
-        "path" => outside_path,
-        "content"   => "test",
+        "path"    => outside_path,
+        "content" => "test",
       }
 
       result_json = runner.execute(JSON.parse(args.to_json))
@@ -198,7 +198,7 @@ Spectator.describe Tools::TextEditing::WriteTextFileTool do
 
     it "returns an error even with overwrite=true" do
       args = {
-        "path" => ".deleted_files/old_file.txt",
+        "path"      => ".deleted_files/old_file.txt",
         "content"   => "new content",
         "overwrite" => true,
       }
@@ -219,8 +219,8 @@ Spectator.describe Tools::TextEditing::WriteTextFileTool do
 
     it "returns an error because you cannot write to a directory" do
       args = {
-        "path" => dir_path,
-        "content"   => "some content",
+        "path"    => dir_path,
+        "content" => "some content",
       }
 
       result_json = runner.execute(JSON.parse(args.to_json))
@@ -236,8 +236,8 @@ Spectator.describe Tools::TextEditing::WriteTextFileTool do
 
     it "returns an error for write failures" do
       args = {
-        "path" => restricted_path,
-        "content"   => "content",
+        "path"    => restricted_path,
+        "content" => "content",
       }
 
       result_json = runner.execute(JSON.parse(args.to_json))

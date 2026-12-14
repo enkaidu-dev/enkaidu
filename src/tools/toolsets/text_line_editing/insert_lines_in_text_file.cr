@@ -10,7 +10,7 @@ module Tools::TextLineEditing
     name "insert_lines"
     side_effects SideEffects::FileRead | SideEffects::FileWrite
 
-    description "Insert text at a specific location in a text file within the current directory."
+    description "Insert text at a specific location in a text file within the current directory. Valid line numbers are 0 (before first line) through the file's last line number (inclusive), or -1 (append at end)."
 
     PARAM_LINE           = "line"
     PARAM_TEXT           = "text"
@@ -19,7 +19,7 @@ module Tools::TextLineEditing
     param PARAM_PATH, type: Param::Type::Str,
       description: "The relative path to the text file to modify.", required: true
     param PARAM_LINE, type: Param::Type::Num,
-      description: "The line number after which to insert the text (0 for beginning of file, -1 to append at the end)", required: true
+      description: "The line number after which to insert the text. 0 inserts before the first line. Must be within 0 to the file's line count (inclusive), or -1 to append at the end.", required: true
     param PARAM_TEXT, type: Param::Type::Str,
       description: "The text to insert.", required: true
 
@@ -43,34 +43,49 @@ module Tools::TextLineEditing
         return error_response("The specified file '#{file_path}' does not exist or is not a file.") unless valid_file?(resolved_path)
         return error_response("Cannot edit files in the `#{DELETED_FILES_PATH}` folder.") if path_in_deleted_files_folder?(resolved_path)
 
+        if range_error = validate_line_range(resolved_path, insert_line)
+          return error_response(range_error)
+        end
+
         begin
-          new_content = if insert_line.negative?
-                          String.build do |io|
-                            io << File.read(resolved_path)
-                            io << insert_text
-                          end
-                        else
-                          String.build do |io|
-                            line_no = 0
-                            inserted = false
-                            File.each_line(resolved_path, chomp: false) do |line|
-                              if insert_line == line_no # 0-based point
-                                io << insert_text
-                                inserted = true
-                              end
-                              io << line   # un-chomped line includes EOL
-                              line_no += 1 # be careful, useless if inserted == true
-                            end
-                            # in case line number > last line
-                            io << insert_text if !inserted && insert_line == line_no
-                          end
-                        end
-          # Changes made
+          new_content = build_new_content(resolved_path, insert_line, insert_text)
           File.write(resolved_path, new_content)
           success_response(file_path, new_content)
         rescue e
           error_response("An error occurred while modifying the file: #{e.message}")
         end
+      end
+
+      private def build_new_content(resolved_path : String, insert_line : Int, insert_text : String) : String
+        if insert_line.negative?
+          String.build do |io|
+            io << File.read(resolved_path)
+            io << insert_text
+          end
+        else
+          String.build do |io|
+            line_no = 0
+            inserted = false
+            File.each_line(resolved_path, chomp: false) do |line|
+              if insert_line == line_no # 0-based point
+                io << insert_text
+                inserted = true
+              end
+              io << line # un-chomped line includes EOL
+              line_no += 1
+            end
+            io << insert_text if !inserted && insert_line == line_no
+          end
+        end
+      end
+
+      private def validate_line_range(resolved_path : String, insert_line : Int) : String?
+        return if insert_line.negative?
+
+        line_count = 0
+        File.each_line(resolved_path) { line_count += 1 }
+        return "Line number #{insert_line} is out of range (file has #{line_count} lines). Use -1 to append at the end." if insert_line > line_count
+        nil
       end
 
       private def error_response(message)

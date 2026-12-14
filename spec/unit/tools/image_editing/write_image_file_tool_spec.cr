@@ -7,9 +7,9 @@ Spectator.describe Tools::ImageEditing::WriteImageFileTool do
   include ImageToolSpecFixtures
 
   let(:temp_dir) { "spec/tmp_write_image_test" }
-  let(:runner)   { Tools::ImageEditing::WriteImageFileTool::Runner.new }
+  let(:runner) { Tools::ImageEditing::WriteImageFileTool::Runner.new }
 
-  let(:png_data_url)  { "data:image/png;base64,#{Base64.strict_encode(png_bytes)}" }
+  let(:png_data_url) { "data:image/png;base64,#{Base64.strict_encode(png_bytes)}" }
   let(:jpeg_data_url) { "data:image/jpeg;base64,#{Base64.strict_encode(jpeg_bytes)}" }
 
   before { Dir.mkdir_p(temp_dir) }

@@ -6,7 +6,7 @@ Spectator.describe Tools::Web::HttpGetWebAsMarkdownTool do
 
   let(:renderer) { WebToolTestRenderer.new }
   let(:settings) { web_tool_settings }
-  let(:tool)   { Tools::Web::HttpGetWebAsMarkdownTool.new(renderer, settings) }
+  let(:tool) { Tools::Web::HttpGetWebAsMarkdownTool.new(renderer, settings) }
   let(:runner) { Tools::Web::HttpGetWebAsMarkdownTool::Runner.new(tool) }
 
   # -------------------------------------------------
@@ -181,8 +181,8 @@ Spectator.describe Tools::Web::HttpGetWebAsMarkdownTool do
   context "when the save path is outside the current directory" do
     it "returns an error before fetching" do
       result = parse_run_result(run_runner(runner, {
-        "url"          => "https://example.com",
-        "reason"       => "Testing outside path.",
+        "url"       => "https://example.com",
+        "reason"    => "Testing outside path.",
         "save_path" => File.expand_path("/tmp/enkaidu_http_web_test_outside.md"),
       }))
 
@@ -200,8 +200,8 @@ Spectator.describe Tools::Web::HttpGetWebAsMarkdownTool do
 
     it "returns an error" do
       result = parse_run_result(run_runner(runner, {
-        "url"          => "https://example.com",
-        "reason"       => "Testing save conflict.",
+        "url"       => "https://example.com",
+        "reason"    => "Testing save conflict.",
         "save_path" => "spec/tmp_http_web_test/existing.md",
       }))
 
@@ -221,10 +221,10 @@ Spectator.describe Tools::Web::HttpGetWebAsMarkdownTool do
       # No server listens on this port, so the fetch itself fails;
       # the point is that the save validation does not error first.
       result = parse_run_result(run_runner(runner, {
-        "url"          => "http://127.0.0.1:1/x",
-        "reason"       => "Testing overwrite.",
+        "url"       => "http://127.0.0.1:1/x",
+        "reason"    => "Testing overwrite.",
         "save_path" => "spec/tmp_http_web_test/existing.md",
-        "overwrite"    => true,
+        "overwrite" => true,
       }))
 
       expect(result[:success]).to be_false
@@ -244,10 +244,10 @@ Spectator.describe Tools::Web::HttpGetWebAsMarkdownTool do
 
     it "returns an error" do
       result = parse_run_result(run_runner(runner, {
-        "url"          => "https://example.com",
-        "reason"       => "Testing deleted-files protection.",
+        "url"       => "https://example.com",
+        "reason"    => "Testing deleted-files protection.",
         "save_path" => save_path,
-        "overwrite"    => true,
+        "overwrite" => true,
       }))
 
       expect(result[:success]).to be_false

@@ -27,9 +27,9 @@ Spectator.describe Tools::TextLineEditing::InsertLinesInTextFileTool do
 
     it "succeeds and updates the file correctly" do
       args = {
-        "path"   => file_path,
-        "line"   => 0,
-        "text"   => insert_text,
+        "path" => file_path,
+        "line" => 0,
+        "text" => insert_text,
       }
 
       result_json = runner.execute(JSON.parse(args.to_json))
@@ -54,9 +54,9 @@ Spectator.describe Tools::TextLineEditing::InsertLinesInTextFileTool do
 
     it "succeeds and places the new text after line 1" do
       args = {
-        "path"   => file_path,
-        "line"   => 1,
-        "text"   => insert_text,
+        "path" => file_path,
+        "line" => 1,
+        "text" => insert_text,
       }
 
       result_json = runner.execute(JSON.parse(args.to_json))
@@ -79,9 +79,9 @@ Spectator.describe Tools::TextLineEditing::InsertLinesInTextFileTool do
 
     it "succeeds and appends the text at the end" do
       args = {
-        "path"   => file_path,
-        "line"   => -1,
-        "text"   => insert_text,
+        "path" => file_path,
+        "line" => -1,
+        "text" => insert_text,
       }
 
       result_json = runner.execute(JSON.parse(args.to_json))
@@ -161,9 +161,9 @@ Spectator.describe Tools::TextLineEditing::InsertLinesInTextFileTool do
   context "fails when the target file does not exist" do
     it "returns an error" do
       args = {
-        "path"   => "nonexistent.txt",
-        "line"   => 0,
-        "text"   => "anything",
+        "path" => "nonexistent.txt",
+        "line" => 0,
+        "text" => "anything",
       }
 
       result_json = runner.execute(JSON.parse(args.to_json))
@@ -179,9 +179,9 @@ Spectator.describe Tools::TextLineEditing::InsertLinesInTextFileTool do
 
     it "returns an error" do
       args = {
-        "path"   => outside_path,
-        "line"   => 0,
-        "text"   => "test",
+        "path" => outside_path,
+        "line" => 0,
+        "text" => "test",
       }
 
       result_json = runner.execute(JSON.parse(args.to_json))
@@ -200,9 +200,9 @@ Spectator.describe Tools::TextLineEditing::InsertLinesInTextFileTool do
 
     it "returns an error" do
       args = {
-        "path"   => dir_path,
-        "line"   => 0,
-        "text"   => "test",
+        "path" => dir_path,
+        "line" => 0,
+        "text" => "test",
       }
 
       result_json = runner.execute(JSON.parse(args.to_json))
@@ -223,9 +223,9 @@ Spectator.describe Tools::TextLineEditing::InsertLinesInTextFileTool do
 
     it "returns an error" do
       args = {
-        "path"   => file_path,
-        "line"   => "invalid",
-        "text"   => "new",
+        "path" => file_path,
+        "line" => "invalid",
+        "text" => "new",
       }
 
       result_json = runner.execute(JSON.parse(args.to_json))
@@ -233,6 +233,56 @@ Spectator.describe Tools::TextLineEditing::InsertLinesInTextFileTool do
 
       expect(result).to have_key("error")
       expect(result["error"]).to match(/The required `line` was not specified/)
+    end
+  end
+
+  context "fails when line exceeds the file's line count" do
+    let(:original_content) { "line one\nline two\nline three\n" }
+
+    before do
+      File.write(file_path, original_content)
+    end
+
+    it "returns an error" do
+      args = {
+        "path" => file_path,
+        "line" => 41,
+        "text" => "SHOULD NOT BE INSERTED",
+      }
+
+      result_json = runner.execute(JSON.parse(args.to_json))
+      result = JSON.parse(result_json).as_h
+
+      expect(result).to have_key("error")
+      expect(result["error"].as_s).to match(/Line number 41 is out of range/)
+
+      # file should be unchanged
+      expect(File.read(file_path)).to eq(original_content)
+    end
+  end
+
+  context "succeeds when line equals the file's line count (last line)" do
+    let(:original_content) { "line one\nline two\nline three\n" }
+    let(:insert_text) { " APPENDED\n" }
+
+    before do
+      File.write(file_path, original_content)
+    end
+
+    it "inserts after the last line" do
+      args = {
+        "path" => file_path,
+        "line" => 3, # file has 3 lines
+        "text" => insert_text,
+      }
+
+      result_json = runner.execute(JSON.parse(args.to_json))
+      result = JSON.parse(result_json).as_h
+
+      expect(result["error"]?).to be_nil
+
+      revised_content = File.read(file_path)
+      expect(revised_content).to eq("line one\nline two\nline three\n APPENDED\n")
     end
   end
 end

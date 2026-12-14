@@ -29,7 +29,14 @@ Spectator.describe Enkaidu::ShellCommandFunction do
     with_ollama_envs do
       renderer = EnkaiduWiretapTestRenderer.new
       options = EnkaiduWiretapTestOptions.new(renderer, "ollama")
-      runner = ShellCommandTestRunner.new(ShellCommandTestFunction.new(Enkaidu::Runtime.new(options, renderer)))
+      runtime = Enkaidu::Runtime.new(options, renderer)
+      tool_context = Enkaidu::ToolContext.new(
+        renderer: renderer,
+        config: options.config,
+        session_manager: runtime.session_manager,
+        cordon_policy: runtime.cordon_policy,
+      )
+      runner = ShellCommandTestRunner.new(ShellCommandTestFunction.new(tool_context))
 
       [nil, "", "  \t\n"].each do |prefix|
         args = {"command" => "test-command", "save_path" => prefix}
@@ -46,7 +53,14 @@ Spectator.describe Enkaidu::ShellCommandFunction do
     with_ollama_envs do
       renderer = EnkaiduWiretapTestRenderer.new
       options = EnkaiduWiretapTestOptions.new(renderer, "ollama")
-      runner = ShellCommandTestRunner.new(ShellCommandTestFunction.new(Enkaidu::Runtime.new(options, renderer)))
+      runtime = Enkaidu::Runtime.new(options, renderer)
+      tool_context = Enkaidu::ToolContext.new(
+        renderer: renderer,
+        config: options.config,
+        session_manager: runtime.session_manager,
+        cordon_policy: runtime.cordon_policy,
+      )
+      runner = ShellCommandTestRunner.new(ShellCommandTestFunction.new(tool_context))
       prefix = "spec/tmp_shell_command_output"
       stdout_path = "#{prefix}_stdout.txt"
       stderr_path = "#{prefix}_stderr.txt"

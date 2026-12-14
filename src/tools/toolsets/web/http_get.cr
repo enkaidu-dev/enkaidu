@@ -39,7 +39,7 @@ module Tools::Web
       def initialize(@func); end
 
       def ask_user_permission(url)
-        func.renderer.user_permission_question(
+        func.renderer.ask_permission(
           description: "The agent's AI model wants to fetch the following URL.",
           subject: url.to_s
         )
@@ -70,7 +70,9 @@ module Tools::Web
       end
 
       protected def get_response(url, headers, &)
-        HTTP::Client.get(url, headers) { |response| yield response }
+        func.with_progress("Fetching") do
+          HTTP::Client.get(url, headers) { |response| yield response }
+        end
       end
 
       # Create an error response as a JSON string

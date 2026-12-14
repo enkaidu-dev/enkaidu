@@ -56,6 +56,7 @@ module Enkaidu
     protected getter system_prompts = {} of String => TemplatePrompt
 
     protected getter loaded_toolsets = {} of String => Tools::ToolSet
+    @sub_agent_guidance : String? = nil
 
     # Queue of pending simulated user queries that CLI will
     # insert into the user input flow
@@ -67,6 +68,10 @@ module Enkaidu
     include Session::Prompts
     include Session::SystemPrompts
     include Session::McpServers
+    include Session::Skills
+
+    # Memoized skills catalog, loaded lazily on first access
+    @skill_catalog : Env::SkillCatalog? = nil
 
     getter id = UUID.v7.to_s
     getter unique_model_name : String?
@@ -154,11 +159,15 @@ module Enkaidu
     def initialize(fork_from : Session,
                    keep_tools = true, keep_prompts = true, keep_history = true,
                    system_prompt_name = nil, exclude_last_turn = false, @sub_agent = false,
-                   @interrupt_handler : InterruptHandler = fork_from.interrupt_handler)
+                   @interrupt_handler : InterruptHandler = fork_from.interrupt_handler,
+                   renderer : SessionRenderer? = nil,
+                   model : String? = nil,
+                   tools : Array(String)? = nil,
+                   @sub_agent_guidance : String? = nil)
       @parent = fork_from
       @recorder = fork_from.recorder
       @opts = fork_from.opts
-      @renderer = fork_from.renderer
+      @renderer = renderer || fork_from.renderer
       @connection = fork_from.connection
       @last_prompt_interrupt = fork_from.last_prompt_interrupt
       @system_prompts = fork_from.system_prompts.dup
@@ -170,8 +179,19 @@ module Enkaidu
       @unique_model_name = fork_from.unique_model_name
       @llm_config = fork_from.llm_config
       @model_config = fork_from.model_config
+      resolved_model_name = if model
+                              if ai = opts.config.find_llm_and_model_by?(model)
+                                @unique_model_name = model
+                                @llm_config = ai[:llm]
+                                @model_config = ai[:model]
+                                @connection = LLM.connection_by(provider: ai[:llm].provider) || fork_from.connection
+                                ai[:model].model
+                              else
+                                model
+                              end
+                            end
       @chat = setup_chat(override_system_prompt: override_sys_prompt,
-        override_model_name: fork_from.chat.model)
+        override_model_name: resolved_model_name || fork_from.chat.model)
       # Preserve runtime reasoning effort from parent session (e.g. if changed via `/think set`)
       chat.with_reasoning(fork_from.chat.reasoning)
       chat.fork(fork_from.chat, exclude_last_turn) if keep_history
@@ -179,9 +199,11 @@ module Enkaidu
       if keep_tools
         @mcp_functions = fork_from.mcp_functions.dup
         @mcp_connections = fork_from.mcp_connections.dup
-        @loaded_toolsets = fork_from.loaded_toolsets.dup if keep_tools
+        @loaded_toolsets = fork_from.loaded_toolsets.dup
         fork_from.chat.each_tool do |tool|
-          chat.with_tool tool
+          if tools.nil? || tools.includes?(tool.name)
+            chat.with_tool tool
+          end
         end
       end
       if keep_prompts
@@ -449,6 +471,10 @@ module Enkaidu
       </stateful>
       STATEFUL
 
+    private SYSPROMPT_SKILLS = <<-SKILLS
+      Skills are reusable instruction documents that carry detailed guidance for specific tasks or domains. Only load a skill when it is relevant to the current task; its full instructions arrive only on demand.
+      SKILLS
+
     private SYSPROMPT_WEBUI = <<-WEBUI
       <web-ui>
       You are presenting via a graphical UI. Please consider the following iff the user asks for:
@@ -458,6 +484,14 @@ module Enkaidu
       - DO NOT write data, charts, or diagrams to a file unless asked to do so.
       </web-ui>
       WEBUI
+
+    # Re-render the system prompt from the current profile/config state and
+    # apply it to this session's chat, so that runtime changes (e.g. a
+    # refreshed skill or sub-agent catalog) take effect without restarting
+    # the session.
+    def refresh_system_message : Nil
+      @chat.with_system_message(system_prompt(nil))
+    end
 
     private def system_prompt(override_system_prompt : String?)
       <<-WRAPPED
@@ -481,15 +515,19 @@ module Enkaidu
             else
               SYSPROMPT_SUB_AGENT_ALLOWED_V3
             end
-          end}#{if allow_global_state?
-                  SYSPROMPT_GLOBAL_STATE
-                end}#{if allow_tool_discovery?
-                        SYSPROMPT_TOOL_DISCOVERY
-                      end}#{if opts.webui?
-                              SYSPROMPT_WEBUI
-                            end}#{if prompt = override_system_prompt
-                                    "\n<additional-guidance>\n#{prompt.strip}\n</additional-guidance>"
-                                  end}
+          end}#{if sub_agent? && (guidance = @sub_agent_guidance) && !guidance.empty?
+                  "\n<subagent-guidance>\n#{guidance.strip}\n</subagent-guidance>"
+                end}#{if allow_sub_agents? && !opts.profile.sub_agents.empty?
+                        "\n#{opts.profile.sub_agents.to_prompt_xml}"
+                      end}#{if allow_global_state?
+                              SYSPROMPT_GLOBAL_STATE
+                            end}#{skills_system_prompt_section}#{if allow_tool_discovery?
+                                                                   SYSPROMPT_TOOL_DISCOVERY
+                                                                 end}#{if opts.webui?
+                                                                         SYSPROMPT_WEBUI
+                                                                       end}#{if prompt = override_system_prompt
+                                                                               "\n<additional-guidance>\n#{prompt.strip}\n</additional-guidance>"
+                                                                             end}
         WRAPPED
     end
 
@@ -610,6 +648,7 @@ module Enkaidu
       prev_event = nil
       begin
         until tools.empty?
+          interrupt_handler.check!
           calls = tools
           tools = [] of LLM::FunctionCall
           ix = 0
@@ -621,6 +660,7 @@ module Enkaidu
           ensure
             detect_text_ending(nil, prev_event)
           end
+          interrupt_handler.check!
           if ncalls.positive?
             # Hand over to the LLM to process the tool call responses
             prev_event = nil
@@ -640,8 +680,18 @@ module Enkaidu
       end
     end
 
+    def with_progress(label : String, &)
+      progress = Progress.new(label, interrupt_handler: interrupt_handler)
+      progress.start
+      begin
+        yield progress
+      ensure
+        progress.stop
+      end
+    end
+
     private def track_and_time(label, &)
-      progress = Progress.new(label)
+      progress = Progress.new(label, interrupt_handler: interrupt_handler)
       report_time_taken(prefix: "Total ") do
         progress.start
         yield progress

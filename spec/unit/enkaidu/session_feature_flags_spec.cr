@@ -107,4 +107,43 @@ Spectator.describe "Enkaidu::Session feature flags" do
       end
     end
   end
+  # Skills no longer have a boolean flag: they are enabled by the
+  # `session.skills` section and are disabled by default, so the observable
+  # feature signal is the (empty) skill catalog.
+  describe "skills" do
+    it "is disabled when config is empty" do
+      with_ollama_envs do
+        renderer = EnkaiduWiretapTestRenderer.new
+        options = EnkaiduWiretapTestOptions.new(renderer, "ollama")
+        session = EnkaiduWiretapTestSession.new(renderer, options)
+
+        expect(session.skill_catalog.empty?).to be_true
+      end
+    end
+
+    it "is disabled when the session section is absent" do
+      with_ollama_envs do
+        renderer = EnkaiduWiretapTestRenderer.new
+        options = EnkaiduUniqueModelTestOptions.new(renderer, "session: ~")
+        session = EnkaiduWiretapTestSession.new(renderer, options)
+
+        expect(session.skill_catalog.empty?).to be_true
+      end
+    end
+
+    it "parses the skills section when a source is allowed" do
+      with_ollama_envs do
+        renderer = EnkaiduWiretapTestRenderer.new
+        options = EnkaiduUniqueModelTestOptions.new(renderer, <<-YAML)
+          session:
+            skills:
+              allow: [profile]
+          YAML
+        session = EnkaiduWiretapTestSession.new(renderer, options)
+
+        expect(options.config.session.try(&.skills).try(&.allow)).to eq(["profile"])
+        expect(session.skill_catalog).not_to be_nil
+      end
+    end
+  end
 end
