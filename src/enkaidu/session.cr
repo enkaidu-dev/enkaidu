@@ -640,6 +640,7 @@ module Enkaidu
       prev_event = nil
       begin
         until tools.empty?
+          interrupt_handler.check!
           calls = tools
           tools = [] of LLM::FunctionCall
           ix = 0
@@ -651,6 +652,7 @@ module Enkaidu
           ensure
             detect_text_ending(nil, prev_event)
           end
+          interrupt_handler.check!
           if ncalls.positive?
             # Hand over to the LLM to process the tool call responses
             prev_event = nil
