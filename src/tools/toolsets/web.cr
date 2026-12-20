@@ -24,6 +24,7 @@ module Tools
     toolset = ToolSet.create("Web") do
       hold HttpGetWebPageTool
       hold HttpGetWebAsMarkdownTool
+      hold DownloadFileTool
     end
     Tools.register(toolset)
   end
