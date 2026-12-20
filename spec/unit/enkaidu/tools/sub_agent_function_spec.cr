@@ -169,6 +169,7 @@ private class RecordingSubAgentSessionManager < Enkaidu::SessionManager
     render_mode : Enkaidu::ScopedRenderer::Mode = Enkaidu::ScopedRenderer::Mode::Passthrough,
     model : String? = nil,
     tools : Array(String)? = nil,
+    mcp_servers : Array(String)? = nil,
     sub_agent_guidance : String? = nil,
   ) : String?
     @on_call.call({
