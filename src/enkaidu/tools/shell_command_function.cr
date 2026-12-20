@@ -199,13 +199,14 @@ module Enkaidu
         command = command.strip
         return error_response("The required 'command' was empty.") if command.empty?
 
+        readonly = func.context.config.session.try(&.readonly?) || false
         save_stdout_path = nil
         save_stderr_path = nil
         if (save_path = args[PARAM_SAVE_PATH]?.try(&.as_s?)) && !save_path.strip.empty?
           begin
             overwrite = args[PARAM_OVERWRITE]?.try(&.as_bool?) || false
-            save_stdout_path = confirm_save_path("#{save_path}_stdout.txt", overwrite)
-            save_stderr_path = confirm_save_path("#{save_path}_stderr.txt", overwrite)
+            save_stdout_path = confirm_save_path("#{save_path}_stdout.txt", overwrite, readonly: readonly)
+            save_stderr_path = confirm_save_path("#{save_path}_stderr.txt", overwrite, readonly: readonly)
           rescue ex
             return error_response(ex.to_s)
           end
@@ -365,6 +366,9 @@ module Enkaidu
         if stdout_path && stderr_path
           # Try and save and return paths on success
           begin
+            if func.context.config.session.try(&.readonly?)
+              func.context.renderer.warning_with("In readonly mode, still writing to `tmp/` folder: #{stdout_path}, #{stderr_path}")
+            end
             mkdir_and_write_file(stdout_path, result[:stdout])
             mkdir_and_write_file(stderr_path, result[:stderr])
             return {RESPONSE_COMMAND => command,

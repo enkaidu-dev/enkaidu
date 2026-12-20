@@ -191,6 +191,10 @@ module Tools::Web
         unless download_func.within_current_directory?(resolved_path)
           return error_response("Access to the specified path '#{save_path}' is not allowed.")
         end
+        readonly = download_func.context.try(&.config.session.try(&.readonly?)) || false
+        if readonly && !download_func.path_in_tmp_folder?(resolved_path)
+          return error_response("In readonly mode, saving is only allowed in the `tmp/` folder (cannot save to '#{save_path}').")
+        end
         if download_func.path_in_deleted_files_folder?(save_path)
           return error_response("Access to the specified path '#{save_path}' is not allowed.")
         end

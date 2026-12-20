@@ -77,4 +77,55 @@ Spectator.describe Enkaidu::ShellCommandFunction do
       end
     end
   end
+
+  context "in readonly mode" do
+    it "rejects non-tmp/ save_paths" do
+      with_ollama_envs do
+        renderer = EnkaiduWiretapTestRenderer.new
+        options = EnkaiduWiretapTestOptions.new(renderer, "ollama")
+        runtime = Enkaidu::Runtime.new(options, renderer)
+        ro_config = Enkaidu::Config.from_json(%({"session": {"readonly": true}}))
+        tool_context = Enkaidu::ToolContext.new(
+          renderer: renderer,
+          config: ro_config,
+          session_manager: runtime.session_manager,
+          cordon_policy: runtime.cordon_policy,
+        )
+        runner = ShellCommandTestRunner.new(ShellCommandTestFunction.new(tool_context))
+        args = {"command" => "test-command", "save_path" => "spec/tmp_shell_command_readonly"}
+        result = JSON.parse(runner.execute(JSON.parse(args.to_json)))
+        expect(result["error"].as_s).to match(/readonly mode.*tmp\//)
+      end
+    end
+
+    it "allows tmp/ save_paths" do
+      with_ollama_envs do
+        renderer = EnkaiduWiretapTestRenderer.new
+        options = EnkaiduWiretapTestOptions.new(renderer, "ollama")
+        runtime = Enkaidu::Runtime.new(options, renderer)
+        ro_config = Enkaidu::Config.from_json(%({"session": {"readonly": true}}))
+        tool_context = Enkaidu::ToolContext.new(
+          renderer: renderer,
+          config: ro_config,
+          session_manager: runtime.session_manager,
+          cordon_policy: runtime.cordon_policy,
+        )
+        runner = ShellCommandTestRunner.new(ShellCommandTestFunction.new(tool_context))
+        prefix = "tmp/shell_command_readonly_#{Random.rand(100_000)}"
+        stdout_path = "#{prefix}_stdout.txt"
+        stderr_path = "#{prefix}_stderr.txt"
+        begin
+          args = {"command" => "test-command", "save_path" => prefix, "overwrite" => true}
+          result = JSON.parse(runner.execute(JSON.parse(args.to_json)))
+          expect(result["output"]["stdout_file"].as_s).to eq(File.expand_path(stdout_path))
+          expect(result["output"]["stderr_file"].as_s).to eq(File.expand_path(stderr_path))
+          expect(File.read(stdout_path)).to eq("out")
+          expect(File.read(stderr_path)).to eq("err")
+        ensure
+          File.delete?(stdout_path)
+          File.delete?(stderr_path)
+        end
+      end
+    end
+  end
 end
