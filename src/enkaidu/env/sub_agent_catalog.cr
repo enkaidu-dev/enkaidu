@@ -8,6 +8,7 @@ module Enkaidu
       getter description : String
       getter model : String?
       getter tools : Array(String)?
+      getter mcp_servers : Array(String)?
       getter system_prompt : String?
       getter document : Markdown::Document
 
@@ -17,6 +18,7 @@ module Enkaidu
         @document : Markdown::Document,
         @model : String? = nil,
         @tools : Array(String)? = nil,
+        @mcp_servers : Array(String)? = nil,
         @system_prompt : String? = nil,
       )
       end
@@ -65,6 +67,9 @@ module Enkaidu
           tools = doc.get(Array(YAML::Any), "tools").try do |arr|
             arr.compact_map(&.as_s?)
           end
+          mcp_servers = doc.get(Array(YAML::Any), "mcp_servers").try do |arr|
+            arr.compact_map(&.as_s?)
+          end
           system_prompt = doc["system_prompt"].try(&.as_s?)
 
           definitions[name] = SubAgentDefinition.new(
@@ -73,6 +78,7 @@ module Enkaidu
             document: doc,
             model: model,
             tools: tools,
+            mcp_servers: mcp_servers,
             system_prompt: system_prompt,
           )
         end

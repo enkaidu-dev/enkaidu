@@ -72,6 +72,7 @@ module Enkaidu
                     sub_agent: true,
                     model: definition.model,
                     tools: definition.tools,
+                    mcp_servers: definition.mcp_servers,
                     sub_agent_guidance: definition.guidance
                   )
                 else

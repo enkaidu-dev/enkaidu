@@ -30,6 +30,9 @@ describe Enkaidu::Env::SubAgentCatalog do
         tools:
           - filesystem
           - search
+        mcp_servers:
+          - github
+          - docs
         system_prompt: You are a focused researcher.
         ---
         # Researcher Guidance
@@ -55,6 +58,7 @@ describe Enkaidu::Env::SubAgentCatalog do
         r.description.should eq("Searches and synthesizes codebase information")
         r.model.should eq("claude-sonnet-4-20250514")
         r.tools.should eq(["filesystem", "search"])
+        r.mcp_servers.should eq(["github", "docs"])
         r.system_prompt.should eq("You are a focused researcher.")
         r.guidance.strip.should eq("# Researcher Guidance\n\nRead files carefully before answering.")
 
@@ -65,6 +69,7 @@ describe Enkaidu::Env::SubAgentCatalog do
         h.description.should eq("General purpose helper")
         h.model.should be_nil
         h.tools.should be_nil
+        h.mcp_servers.should be_nil
         h.system_prompt.should be_nil
         h.guidance.strip.should eq("Help with tasks.")
 

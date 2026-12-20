@@ -1,6 +1,29 @@
 module Enkaidu
   class Session
     module McpServers
+      def disconnect_mcp(conn : McpConnection)
+        conn.close
+        mcp_connections.delete(conn)
+
+        mcp_functions.reject! do |func|
+          if func.mcpc == conn
+            chat.without_tool(func.name)
+            true
+          else
+            false
+          end
+        end
+
+        mcp_prompts.reject! do |prompt|
+          if prompt.mcpc == conn
+            prompts_by_name.delete(prompt.name)
+            true
+          else
+            false
+          end
+        end
+      end
+
       def unload_all_mcp_servers
         mcp_functions.clear
         mcp_prompts.clear

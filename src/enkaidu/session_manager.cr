@@ -100,6 +100,7 @@ module Enkaidu
                            render_mode : ScopedRenderer::Mode = ScopedRenderer::Mode::Passthrough,
                            model : String? = nil,
                            tools : Array(String)? = nil,
+                           mcp_servers : Array(String)? = nil,
                            sub_agent_guidance : String? = nil) : String?
       stack = current
       fork_renderer = if sub_agent
@@ -116,14 +117,30 @@ module Enkaidu
         tools: tools,
         sub_agent_guidance: sub_agent_guidance)
       session = stack.session
-      session.renderer.session_pushed(depth: stack.depth, keep_history: keep_history,
-        keep_tools: true, keep_prompts: true)
-      session.ask_sync(query)
-      extract = session.chat.extract_conversations(LLM::Conversation::SessionOuter)
-      stack.pop_session(SessionStack::Retain::None) do
-        session.renderer.session_popped(depth: stack.depth)
+      opened_mcp_conns = [] of McpConnection
+      begin
+        if mcp_servers
+          mcp_servers.each do |name|
+            next if session.mcp_connections.any? { |conn| conn.config_name == name }
+            before_conns = session.mcp_connections.dup
+            session.use_mcp_by(name)
+            session.mcp_connections.each do |conn|
+              opened_mcp_conns << conn unless before_conns.includes?(conn)
+            end
+          end
+        end
+        session.renderer.session_pushed(depth: stack.depth, keep_history: keep_history,
+          keep_tools: true, keep_prompts: true)
+        session.ask_sync(query)
+        session.chat.extract_conversations(LLM::Conversation::SessionOuter)
+      ensure
+        opened_mcp_conns.each do |conn|
+          session.disconnect_mcp(conn)
+        end
+        stack.pop_session(SessionStack::Retain::None) do
+          session.renderer.session_popped(depth: stack.depth)
+        end
       end
-      extract
     end
 
     def each(&)

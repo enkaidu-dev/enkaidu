@@ -26,6 +26,9 @@ module Enkaidu::Slash
 
       `#{NAME} info <NAME_OR_URL>`
       - Display capabilities, server metadata, tools, and prompts for a connected MCP server
+
+      `#{NAME} disconnect <NAME_OR_URL>`
+      - Disconnect from a connected MCP server and unregister its tools and prompts
       HELP2
 
     def name : String
@@ -49,6 +52,8 @@ module Enkaidu::Slash
           list_servers(session)
         elsif cmd.expect?(NAME, "info", String)
           show_info(session, cmd.arg_at?(2).as(String))
+        elsif cmd.expect?(NAME, "disconnect", String)
+          disconnect(session, cmd.arg_at?(2).as(String))
         elsif cmd.expect?(NAME, "connect", String)
           self.class.connect(session, cmd, arg_index: 2)
         elsif cmd.expect?(NAME, "connect", String, auth_env: String?, transport: ["auto", "legacy", "http", nil])
@@ -139,6 +144,21 @@ module Enkaidu::Slash
       end
 
       session.renderer.respond_with("MCP server info:", help: details, markdown: true)
+    end
+
+    private def disconnect(session, target : String)
+      conn = session.mcp_connections.find do |connection|
+        connection.config_name == target || connection.uri == target || connection.server.implementation.try(&.name) == target
+      end
+
+      if conn.nil?
+        session.renderer.warning_with("No connected MCP server matching '#{target}'.")
+        return
+      end
+
+      session.disconnect_mcp(conn)
+      label = conn.config_name || conn.uri
+      session.renderer.info_with("Disconnected from MCP server: #{label}.")
     end
 
     private def append_server_metadata(io : IO, conn : McpConnection)
