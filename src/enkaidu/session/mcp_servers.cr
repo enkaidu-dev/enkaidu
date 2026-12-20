@@ -49,7 +49,6 @@ module Enkaidu
           tool_defs.each do |tool|
             func = MCPFunction.new(tool, mcpc, cli: self)
             mcp_functions << func
-            renderer.mcp_tool_ready(func)
             chat.with_tool(func)
           end
         end
@@ -61,7 +60,6 @@ module Enkaidu
             prompt_defs.each do |prompt_spec|
               prompt = MCPPrompt.new(prompt_spec, mcpc, cli: self)
               mcp_prompts << prompt
-              renderer.mcp_prompt_ready(prompt)
               register_prompt_by_name(prompt.name, prompt)
             end
           end
