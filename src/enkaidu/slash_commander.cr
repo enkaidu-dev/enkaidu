@@ -30,6 +30,7 @@ module Enkaidu::Slash
       [
         include_command, # tracked locally to access inclusions
         MacroCommand.new(macro_helper),
+        McpCommand.new,
         PromptCommand.new(self),
         SessionCommand.new,
         SkillCommand.new,

@@ -49,7 +49,7 @@ module Enkaidu
 
     protected getter mcp_functions = [] of MCPFunction
     protected getter mcp_prompts = [] of MCPPrompt
-    protected getter mcp_connections = [] of McpConnection
+    getter mcp_connections = [] of McpConnection
 
     protected getter config_prompts = [] of TemplatePrompt
     protected getter prompts_by_name = {} of String => MCPPrompt | TemplatePrompt
