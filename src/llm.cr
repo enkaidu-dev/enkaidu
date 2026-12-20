@@ -1,5 +1,3 @@
-require "socket_connect_fix"
-
 require "./llm/local_function"
 require "./llm/connection"
 require "./llm/function_call"

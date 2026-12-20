@@ -13,10 +13,10 @@ jobs:
 
       matrix:
         include:
-          - { os: ubuntu-24.04-arm, crystal: "1.21" }
-          - { os: ubuntu-latest, crystal: "1.22" }
+          - { os: ubuntu-24.04-arm, crystal: "1.22" }
+          - { os: ubuntu-latest, crystal: "1.23" }
           - { os: macos-latest, crystal: latest }
-          - { os: windows-latest, crystal: "1.21" } # Newer Crystal releases failing to install
+          - { os: windows-latest, crystal: "1.22" } # Newer Crystal releases failing to install
 
     runs-on: ${{ matrix.os }}
     defaults:
