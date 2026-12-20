@@ -171,6 +171,9 @@ private class RecordingSubAgentSessionManager < Enkaidu::SessionManager
     toolsets : Array(Enkaidu::Env::SubAgentDefinition::ToolsetSpec)? = nil,
     mcp_servers : Array(String)? = nil,
     sub_agent_guidance : String? = nil,
+    allow_global_state : Bool? = nil,
+    allow_shell_commands : Bool? = nil,
+    tool_context : Enkaidu::ToolContext? = nil,
   ) : String?
     @on_call.call({
       prompt:             prompt,
