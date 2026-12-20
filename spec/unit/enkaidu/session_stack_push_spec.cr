@@ -53,6 +53,12 @@ end
 
 Spectator.describe "Enkaidu::SessionStack#push_session" do
   include EnkaiduSessionWiretapHelpers
+class ReadonlyPushTestOptions < EnkaiduUniqueModelTestOptions
+  def readonly? : Bool
+    true
+  end
+end
+
 
   PROMPTS_YAML = <<-YAML
   prompts:
@@ -169,17 +175,30 @@ Spectator.describe "Enkaidu::SessionStack#push_session" do
 
       stack = Enkaidu::SessionStack.new("test", parent)
 
-      # No `tools` filter: every parent tool is carried over.
+      # No `toolsets` specified: every parent tool is carried over.
       stack.push_session
       expect(stack.session.push_spec_tool_names.sort).to eq(["date", "echo"])
 
-      # With a filter, only the named tools survive.
+      # With `toolsets` specified, the forked session loads those toolsets instead of copying parent's built-in tools.
       renderer2, parent2 = build_push_test_session
       parent2.install_tool(TestEchoTool.new)
-      parent2.install_tool(Tools::DateAndTime::GetCurrentDatetimeTool.new(renderer2))
       stack2 = Enkaidu::SessionStack.new("test", parent2)
-      stack2.push_session(tools: ["echo"])
-      expect(stack2.session.push_spec_tool_names).to eq(["echo"])
+      stack2.push_session(toolsets: [{name: "TextEditing", select: ["read_text"]}] of Enkaidu::Env::SubAgentDefinition::ToolsetSpec)
+      expect(stack2.session.push_spec_tool_names).to eq(["read_text"])
+    end
+  end
+
+  it "enforces readonly when loading toolsets on a pushed session" do
+    with_ollama_envs do
+      renderer = EnkaiduWiretapTestRenderer.new
+      options = EnkaiduUniqueModelTestOptions.new(renderer, "")
+      parent = EnkaiduWiretapTestSession.new(renderer, options)
+      # Override readonly? on a wrapper or use a readonly options subclass
+      readonly_options = ReadonlyPushTestOptions.new(renderer, "")
+      readonly_parent = EnkaiduWiretapTestSession.new(renderer, readonly_options)
+      stack = Enkaidu::SessionStack.new("test", readonly_parent)
+      stack.push_session(toolsets: [{name: "TextEditing", select: ["read_text", "write_text"]}] of Enkaidu::Env::SubAgentDefinition::ToolsetSpec)
+      expect(stack.session.push_spec_tool_names).to eq(["read_text"])
     end
   end
 

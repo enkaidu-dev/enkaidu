@@ -170,21 +170,21 @@ Spectator.describe "Enkaidu::Session sub-agent behaviors" do
         base.install_tool(tool1)
         base.install_tool(tool2)
 
-        # tools: nil preserves all parent tools
-        forked_all = SubAgentProbeSession.new(base, tools: nil)
+        # toolsets: nil preserves all parent tools
+        forked_all = SubAgentProbeSession.new(base, toolsets: nil)
         expect(forked_all.tool_names).to contain(tool1.name)
         expect(forked_all.tool_names).to contain(tool2.name)
 
-        # tools: [tool1.name] filters to only tool1
-        forked_filtered = SubAgentProbeSession.new(base, tools: [tool1.name])
-        expect(forked_filtered.tool_names).to eq([tool1.name])
+        # toolsets: [{name: "TextEditing", select: ["read_text"]}] loads that toolset instead of parent's built-in tools
+        forked_filtered = SubAgentProbeSession.new(base, toolsets: [{name: "TextEditing", select: ["read_text"]}] of Enkaidu::Env::SubAgentDefinition::ToolsetSpec)
+        expect(forked_filtered.tool_names).to eq(["read_text"])
 
-        # tools: [] results in no tools
-        forked_empty = SubAgentProbeSession.new(base, tools: [] of String)
+        # toolsets: [] results in no tools
+        forked_empty = SubAgentProbeSession.new(base, toolsets: [] of Enkaidu::Env::SubAgentDefinition::ToolsetSpec)
         expect(forked_empty.tool_names).to be_empty
 
-        # tools: ["nonexistent_tool"] results in no tools without raising
-        forked_unknown = SubAgentProbeSession.new(base, tools: ["nonexistent_tool"])
+        # toolsets: ["nonexistent_toolset"] results in no tools without raising
+        forked_unknown = SubAgentProbeSession.new(base, toolsets: ["nonexistent_toolset"] of Enkaidu::Env::SubAgentDefinition::ToolsetSpec)
         expect(forked_unknown.tool_names).to be_empty
       end
     end

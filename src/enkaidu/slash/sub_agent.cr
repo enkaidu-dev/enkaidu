@@ -51,16 +51,22 @@ module Enkaidu::Slash
         session.renderer.respond_with("No sub-agents available.")
       else
         table = String.build do |io|
-          io << "| Name | Description | Model | Tools |\n"
+          io << "| Name | Description | Model | Toolsets |\n"
           io << "|---|---|---|---|\n"
           catalog.each do |sub_agent|
             io << "| " << escape_cell(sub_agent.name) << " | "
             io << escape_cell(sub_agent.description) << " | "
             io << escape_cell(sub_agent.model || "-") << " | "
-            if (tools = sub_agent.tools).nil? || tools.empty?
+            if (toolsets = sub_agent.toolsets).nil? || toolsets.empty?
               io << "-"
             else
-              io << escape_cell(tools.join(", "))
+              formatted = toolsets.map do |toolset|
+                case toolset
+                when String then toolset
+                else             "#{toolset[:name]}(#{toolset[:select].join(", ")})"
+                end
+              end
+              io << escape_cell(formatted.join(", "))
             end
             io << " |\n"
           end

@@ -32,7 +32,7 @@ module Enkaidu
     def push_session(keep_tools = true, keep_prompts = true, keep_history = true,
                      system_prompt_name : String? = nil, exclude_last_turn = false,
                      sub_agent = false, renderer : SessionRenderer? = nil,
-                     model : String? = nil, tools : Array(String)? = nil,
+                     model : String? = nil, toolsets : Array(Env::SubAgentDefinition::ToolsetSpec)? = nil,
                      sub_agent_guidance : String? = nil) : Nil
       @session_stack.push Session.new(fork_from: session,
         keep_tools: keep_tools,
@@ -43,7 +43,7 @@ module Enkaidu
         sub_agent: sub_agent,
         renderer: renderer,
         model: model,
-        tools: tools,
+        toolsets: toolsets,
         sub_agent_guidance: sub_agent_guidance)
     end
 

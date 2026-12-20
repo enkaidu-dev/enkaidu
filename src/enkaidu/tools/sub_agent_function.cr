@@ -71,7 +71,7 @@ module Enkaidu
                     exclude_last_turn: true,
                     sub_agent: true,
                     model: definition.model,
-                    tools: definition.tools,
+                    toolsets: definition.toolsets,
                     mcp_servers: definition.mcp_servers,
                     sub_agent_guidance: definition.guidance
                   )

@@ -49,7 +49,7 @@ Spectator.describe Enkaidu::SubAgentPromptFunction do
     end
   end
 
-  it "spawns a named sub-agent with its configured model, tools, system_prompt, and guidance" do
+  it "spawns a named sub-agent with its configured model, toolsets, system_prompt, and guidance" do
     with_ollama_envs do
       renderer = EnkaiduWiretapTestRenderer.new
       options = EnkaiduWiretapTestOptions.new(renderer, "ollama")
@@ -58,7 +58,7 @@ Spectator.describe Enkaidu::SubAgentPromptFunction do
         description: "Reviews code",
         document: Markdown::Document.parse("---\nname: reviewer\n---\nFocus on bugs."),
         model: "gpt-4o-mini",
-        tools: ["read_only"],
+        toolsets: ["filesystem"] of Enkaidu::Env::SubAgentDefinition::ToolsetSpec,
         system_prompt: "review_prompt"
       )
       options.profile.sub_agents["reviewer"] = definition
@@ -87,7 +87,7 @@ Spectator.describe Enkaidu::SubAgentPromptFunction do
       expect(call[:exclude_last_turn]).to be_true
       expect(call[:sub_agent]).to be_true
       expect(call[:model]).to eq("gpt-4o-mini")
-      expect(call[:tools]).to eq(["read_only"])
+      expect(call[:toolsets]).to eq(["filesystem"] of Enkaidu::Env::SubAgentDefinition::ToolsetSpec)
       expect(call[:sub_agent_guidance]).to eq("Focus on bugs.")
     end
   end
@@ -140,7 +140,7 @@ Spectator.describe Enkaidu::SubAgentPromptFunction do
       expect(call[:exclude_last_turn]).to be_true
       expect(call[:sub_agent]).to be_true
       expect(call[:model]).to be_nil
-      expect(call[:tools]).to be_nil
+      expect(call[:toolsets]).to be_nil
       expect(call[:sub_agent_guidance]).to be_nil
     end
   end
@@ -153,7 +153,7 @@ private class RecordingSubAgentSessionManager < Enkaidu::SessionManager
     exclude_last_turn: Bool,
     sub_agent: Bool,
     model: String?,
-    tools: Array(String)?,
+    toolsets: Array(Enkaidu::Env::SubAgentDefinition::ToolsetSpec)?,
     sub_agent_guidance: String?,
   )
 
@@ -168,7 +168,7 @@ private class RecordingSubAgentSessionManager < Enkaidu::SessionManager
     sub_agent : Bool = false,
     render_mode : Enkaidu::ScopedRenderer::Mode = Enkaidu::ScopedRenderer::Mode::Passthrough,
     model : String? = nil,
-    tools : Array(String)? = nil,
+    toolsets : Array(Enkaidu::Env::SubAgentDefinition::ToolsetSpec)? = nil,
     mcp_servers : Array(String)? = nil,
     sub_agent_guidance : String? = nil,
   ) : String?
@@ -178,7 +178,7 @@ private class RecordingSubAgentSessionManager < Enkaidu::SessionManager
       exclude_last_turn:  exclude_last_turn,
       sub_agent:          sub_agent,
       model:              model,
-      tools:              tools,
+      toolsets:           toolsets,
       sub_agent_guidance: sub_agent_guidance,
     })
   end

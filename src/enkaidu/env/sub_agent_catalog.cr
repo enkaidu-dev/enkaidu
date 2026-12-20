@@ -4,10 +4,12 @@ require "../../sucre/markdown/markdown"
 module Enkaidu
   module Env
     struct SubAgentDefinition
+      alias ToolsetSpec = String | NamedTuple(name: String, select: Array(String))
+
       getter name : String
       getter description : String
       getter model : String?
-      getter tools : Array(String)?
+      getter toolsets : Array(ToolsetSpec)?
       getter mcp_servers : Array(String)?
       getter system_prompt : String?
       getter document : Markdown::Document
@@ -17,7 +19,7 @@ module Enkaidu
         @description : String,
         @document : Markdown::Document,
         @model : String? = nil,
-        @tools : Array(String)? = nil,
+        @toolsets : Array(ToolsetSpec)? = nil,
         @mcp_servers : Array(String)? = nil,
         @system_prompt : String? = nil,
       )
@@ -64,9 +66,7 @@ module Enkaidu
 
           name = doc["name"].try(&.as_s?) || File.basename(entry.path, ".md")
           model = doc["model"].try(&.as_s?)
-          tools = doc.get(Array(YAML::Any), "tools").try do |arr|
-            arr.compact_map(&.as_s?)
-          end
+          toolsets = parse_toolsets(doc, entry.path, warnings)
           mcp_servers = doc.get(Array(YAML::Any), "mcp_servers").try do |arr|
             arr.compact_map(&.as_s?)
           end
@@ -77,13 +77,53 @@ module Enkaidu
             description: description,
             document: doc,
             model: model,
-            tools: tools,
+            toolsets: toolsets,
             mcp_servers: mcp_servers,
             system_prompt: system_prompt,
           )
         end
 
         new(definitions, warnings)
+      end
+
+      private def self.parse_toolsets(doc : Markdown::Document, path : String, warnings : Array(String)) : Array(SubAgentDefinition::ToolsetSpec)?
+        raw = doc["toolsets"]
+        return if raw.nil? || raw.raw.nil?
+
+        arr = raw.as_a?
+        unless arr
+          warnings << "Invalid 'toolsets' in '#{path}': expected an array"
+          return
+        end
+
+        result = [] of SubAgentDefinition::ToolsetSpec
+        arr.each do |item|
+          if str = item.as_s?
+            result << str
+          elsif h = item.as_h?
+            t_name = h[YAML::Any.new("name")]?.try(&.as_s?)
+            if t_name.nil? || t_name.strip.empty?
+              warnings << "Skipping invalid toolset entry in '#{path}': missing 'name'"
+              next
+            end
+
+            if sel_any = h[YAML::Any.new("select")]?
+              if sel_any.raw.nil?
+                result << t_name
+              elsif sel_arr = sel_any.as_a?
+                result << {name: t_name, select: sel_arr.compact_map(&.as_s?)}
+              else
+                warnings << "Skipping invalid 'select' in toolset '#{t_name}' in '#{path}': expected an array"
+              end
+            else
+              result << t_name
+            end
+          else
+            warnings << "Skipping invalid toolset entry in '#{path}': expected string or mapping"
+          end
+        end
+
+        result
       end
 
       def []?(name : String) : SubAgentDefinition?

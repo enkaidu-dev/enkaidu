@@ -163,7 +163,7 @@ module Enkaidu
                    @interrupt_handler : InterruptHandler = fork_from.interrupt_handler,
                    renderer : SessionRenderer? = nil,
                    model : String? = nil,
-                   tools : Array(String)? = nil,
+                   toolsets : Array(Env::SubAgentDefinition::ToolsetSpec)? = nil,
                    @sub_agent_guidance : String? = nil)
       @parent = fork_from
       @recorder = fork_from.recorder
@@ -197,19 +197,31 @@ module Enkaidu
       chat.with_reasoning(fork_from.chat.reasoning)
       chat.fork(fork_from.chat, exclude_last_turn) if keep_history
 
-      if keep_tools
+      copy_forked_tools(fork_from, keep_tools, toolsets)
+      if keep_prompts
+        @mcp_prompts = fork_from.mcp_prompts.dup
+        @prompts_by_name = fork_from.prompts_by_name.dup
+      end
+    end
+
+    private def copy_forked_tools(fork_from : Session, keep_tools : Bool,
+                                  toolsets : Array(Env::SubAgentDefinition::ToolsetSpec)?) : Nil
+      if toolsets
+        if keep_tools
+          @mcp_functions = fork_from.mcp_functions.dup
+          @mcp_connections = fork_from.mcp_connections.dup
+          fork_from.chat.each_tool do |tool|
+            chat.with_tool tool if @mcp_functions.any? { |func| func.name == tool.name }
+          end
+        end
+        load_toolsets(toolsets)
+      elsif keep_tools
         @mcp_functions = fork_from.mcp_functions.dup
         @mcp_connections = fork_from.mcp_connections.dup
         @loaded_toolsets = fork_from.loaded_toolsets.dup
         fork_from.chat.each_tool do |tool|
-          if tools.nil? || tools.includes?(tool.name)
-            chat.with_tool tool
-          end
+          chat.with_tool tool
         end
-      end
-      if keep_prompts
-        @mcp_prompts = fork_from.mcp_prompts.dup
-        @prompts_by_name = fork_from.prompts_by_name.dup
       end
     end
 

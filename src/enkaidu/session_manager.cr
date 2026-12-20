@@ -99,7 +99,7 @@ module Enkaidu
                            sub_agent = false,
                            render_mode : ScopedRenderer::Mode = ScopedRenderer::Mode::Passthrough,
                            model : String? = nil,
-                           tools : Array(String)? = nil,
+                           toolsets : Array(Env::SubAgentDefinition::ToolsetSpec)? = nil,
                            mcp_servers : Array(String)? = nil,
                            sub_agent_guidance : String? = nil) : String?
       stack = current
@@ -114,7 +114,7 @@ module Enkaidu
         sub_agent: sub_agent,
         renderer: fork_renderer,
         model: model,
-        tools: tools,
+        toolsets: toolsets,
         sub_agent_guidance: sub_agent_guidance)
       session = stack.session
       opened_mcp_conns = [] of McpConnection

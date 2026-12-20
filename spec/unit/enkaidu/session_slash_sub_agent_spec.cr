@@ -92,7 +92,7 @@ Spectator.describe "Slash /sub_agent" do
     end
   end
 
-  it "lists sub-agents with model and tools, rendering missing ones as '-'" do
+  it "lists sub-agents with model and toolsets, rendering missing ones as '-'" do
     with_ollama_envs do
       with_slash_sub_agent_temp_dir do |tmp|
         subagents_dir = File.join(tmp, ".enkaidu", "subagents")
@@ -100,7 +100,7 @@ Spectator.describe "Slash /sub_agent" do
         name: researcher
         description: Searches and synthesizes codebase information
         model: claude-sonnet-4-20250514
-        tools:
+        toolsets:
           - filesystem
           - search
         FM
@@ -122,7 +122,7 @@ Spectator.describe "Slash /sub_agent" do
         expect(renderer.sub_agent_spec_markdowns.last).to be_true
         # The catalog hash preserves file load order (sorted by the loader).
         expect(renderer.sub_agent_spec_helps.last).to eq(
-          "| Name | Description | Model | Tools |\n" \
+          "| Name | Description | Model | Toolsets |\n" \
           "|---|---|---|---|\n" \
           "| helper | Helps with tasks | - | - |\n" \
           "| researcher | Searches and synthesizes codebase information | claude-sonnet-4-20250514 | filesystem, search |\n"
