@@ -1,30 +1,12 @@
 require "../../spec_helper"
 require "../../support/enkaidu_session_helpers"
 
-# A no-op Transport implementation for mock connections.
-class MockMcpTransport < MCPC::Transport
-  property mcp_protocol_version : String? = nil
-
-  def close; end
-
-  def post(body, & : JSON::Any | MCPC::Transport::ErrorDetails ->); end
-
-  def notify(body, & : JSON::Any | MCPC::Transport::ErrorDetails ->); end
-end
-
-# A minimal MCPC::HttpConnection subclass that only initializes the URI.
-# We never call methods on @transport or @session in the save path.
-class MockMcpConnection < MCPC::HttpConnection
-  def initialize(url : String)
-    @uri = URI.parse(url)
-    @transport_type = MCPC::TransportType::ModernHTTP
-    @transport = MockMcpTransport.new
-    @session = MCPC::JsonRpcSession.new
-  end
+def mock_mcp_connection(url : String) : Enkaidu::McpConnection
+  Enkaidu::McpConnection.new(MCPC::Client.http(url), url)
 end
 
 class McpSaveProbeSession < EnkaiduWiretapTestSession
-  def add_mcp_connection(conn : MCPC::HttpConnection)
+  def add_mcp_connection(conn : Enkaidu::McpConnection)
     @mcp_connections << conn
   end
 end
@@ -42,7 +24,7 @@ Spectator.describe "Enkaidu::Session save_active_mcp_servers" do
   it "warns and omits servers not found in config by URL" do
     with_ollama_envs do
       session, renderer = new_session
-      session.add_mcp_connection(MockMcpConnection.new("http://unknown:9999"))
+      session.add_mcp_connection(mock_mcp_connection("http://unknown:9999"))
 
       io = IO::Memory.new
       session.save_session(io)
@@ -91,7 +73,7 @@ Spectator.describe "Enkaidu::Session save_active_mcp_servers" do
       YAML
       options = EnkaiduUniqueModelTestOptions.new(renderer, yaml)
       session = McpSaveProbeSession.new(renderer, options)
-      session.add_mcp_connection(MockMcpConnection.new("http://localhost:1234"))
+      session.add_mcp_connection(mock_mcp_connection("http://localhost:1234"))
 
       io = IO::Memory.new
       session.save_session(io)

@@ -9,6 +9,7 @@ require "../sucre/repetition_tripwire"
 
 require "./waiting"
 require "./about"
+require "./mcp_connection"
 require "./interrupt_handler"
 require "./tools/*"
 require "./recorder"
@@ -48,7 +49,7 @@ module Enkaidu
 
     protected getter mcp_functions = [] of MCPFunction
     protected getter mcp_prompts = [] of MCPPrompt
-    protected getter mcp_connections = [] of MCPC::HttpConnection
+    protected getter mcp_connections = [] of McpConnection
 
     protected getter config_prompts = [] of TemplatePrompt
     protected getter prompts_by_name = {} of String => MCPPrompt | TemplatePrompt

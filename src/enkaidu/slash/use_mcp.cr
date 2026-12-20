@@ -61,24 +61,17 @@ module Enkaidu::Slash
 
     private def handle_use_mcp_with_url(session, cmd)
       auth_key = nil
-      type = MCPC::TransportType::AutoDetect
 
       raise ArgumentError.new("ERROR: Specify URL to the MCP server") if (url = cmd.arg_at?(1)).nil?
       if (auth_env = cmd.arg_named?("auth_env").try(&.as(String))) && (auth_key = ENV[auth_env]?).nil?
         raise ArgumentError.new("ERROR: Unable to find environment variable: #{auth_env}.")
       end
 
-      if transport_arg = cmd.arg_named?("transport")
-        type = MCPC::TransportType.from(transport_arg)
+      if cmd.arg_named?("transport") == "legacy"
+        session.renderer.warning_with("transport=legacy is deprecated; mcpc v0.2.0 uses Streamable HTTP with automatic protocol detection.")
       end
-      auth_token = auth_token_for_bearer_token(url, auth_key)
-      session.use_mcp_server url.as(String), auth_token: auth_token, transport_type: type
-    end
 
-    private def auth_token_for_bearer_token(url, bearer_token)
-      return if bearer_token.nil?
-
-      MCPC::AuthToken.new(label: "MCP auth token: #{url}", value: bearer_token)
+      session.use_mcp_server url.as(String), bearer_token: auth_key
     end
   end
 end

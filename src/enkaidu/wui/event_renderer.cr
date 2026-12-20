@@ -301,10 +301,12 @@ module Enkaidu::WUI
 
     private def render_mcp_error(ex)
       details = case ex
-                when MCPC::ResponseError
-                  JSON.build(indent: 2) { |builder| ex.details.to_json(builder) }
-                when MCPC::ResultError
-                  JSON.build(indent: 2) { |builder| ex.data.to_json(builder) }
+                when MCPC::RPCError
+                  if data = ex.data
+                    JSON.build(indent: 2) { |builder| data.to_json(builder) }
+                  else
+                    ex.inspect_with_backtrace
+                  end
                 else
                   ex.inspect_with_backtrace
                 end

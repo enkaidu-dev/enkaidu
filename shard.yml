@@ -19,6 +19,9 @@ development_dependencies:
     version: ">= 0.5.0"
 
 dependencies:
+  mcpc:
+    github: nogginly/mcpc.cr
+    version: 0.2.0
   mime_map:
     github: shpeckman/mime_map
   cordon:

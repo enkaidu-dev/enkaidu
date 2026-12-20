@@ -325,12 +325,14 @@ module Enkaidu::Console
         help: (String.build do |io|
           io.print "```"
           case ex
-          when MCPC::ResponseError
-            io.puts "json"
-            io.puts(JSON.build(indent: 2) { |builder| ex.details.to_json(builder) })
-          when MCPC::ResultError
-            io.puts "json"
-            io.puts(JSON.build(indent: 2) { |builder| ex.data.to_json(builder) })
+          when MCPC::RPCError
+            if data = ex.data
+              io.puts "json"
+              io.puts(JSON.build(indent: 2) { |builder| data.to_json(builder) })
+            else
+              io.puts
+              io.puts ex.inspect_with_backtrace
+            end
           else
             io.puts
             io.puts ex.inspect_with_backtrace
