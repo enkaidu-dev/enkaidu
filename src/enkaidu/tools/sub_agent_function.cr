@@ -73,7 +73,10 @@ module Enkaidu
                     model: definition.model,
                     toolsets: definition.toolsets,
                     mcp_servers: definition.mcp_servers,
-                    sub_agent_guidance: definition.guidance
+                    sub_agent_guidance: definition.guidance,
+                    allow_global_state: definition.allow_global_state,
+                    allow_shell_commands: definition.allow_shell_commands,
+                    tool_context: func.context
                   )
                 else
                   session_manager.ask_forked_session(

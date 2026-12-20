@@ -101,7 +101,10 @@ module Enkaidu
                            model : String? = nil,
                            toolsets : Array(Env::SubAgentDefinition::ToolsetSpec)? = nil,
                            mcp_servers : Array(String)? = nil,
-                           sub_agent_guidance : String? = nil) : String?
+                           sub_agent_guidance : String? = nil,
+                           allow_global_state : Bool? = nil,
+                           allow_shell_commands : Bool? = nil,
+                           tool_context : ToolContext? = nil) : String?
       stack = current
       fork_renderer = if sub_agent
                         ScopedRenderer.new(parent: stack.session.renderer,
@@ -115,10 +118,13 @@ module Enkaidu
         renderer: fork_renderer,
         model: model,
         toolsets: toolsets,
-        sub_agent_guidance: sub_agent_guidance)
+        sub_agent_guidance: sub_agent_guidance,
+        allow_global_state: allow_global_state,
+        allow_shell_commands: allow_shell_commands)
       session = stack.session
       opened_mcp_conns = [] of McpConnection
       begin
+        inject_forked_capability_tools(session, tool_context, allow_global_state, allow_shell_commands) if tool_context
         if mcp_servers
           mcp_servers.each do |name|
             next if session.mcp_connections.any? { |conn| conn.config_name == name }
@@ -140,6 +146,20 @@ module Enkaidu
         stack.pop_session(SessionStack::Retain::None) do
           session.renderer.session_popped(depth: stack.depth)
         end
+      end
+    end
+
+    private def inject_forked_capability_tools(session : Session, tool_context : ToolContext,
+                                               allow_global_state : Bool?, allow_shell_commands : Bool?) : Nil
+      existing = Set(String).new
+      session.chat.each_tool { |tool| existing << tool.name }
+
+      if allow_global_state == true
+        session.chat.with_tool GlobalStateGetFunction.new(tool_context) unless existing.includes?("global_state_get")
+        session.chat.with_tool GlobalStateSetFunction.new(tool_context) unless existing.includes?("global_state_set")
+      end
+      if allow_shell_commands == true
+        session.chat.with_tool ShellCommandFunction.new(tool_context) unless existing.includes?("shell_command")
       end
     end
 

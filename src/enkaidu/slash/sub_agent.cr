@@ -51,8 +51,8 @@ module Enkaidu::Slash
         session.renderer.respond_with("No sub-agents available.")
       else
         table = String.build do |io|
-          io << "| Name | Description | Model | Toolsets |\n"
-          io << "|---|---|---|---|\n"
+          io << "| Name | Description | Model | Toolsets | Global State | Shell Commands |\n"
+          io << "|---|---|---|---|---|---|\n"
           catalog.each do |sub_agent|
             io << "| " << escape_cell(sub_agent.name) << " | "
             io << escape_cell(sub_agent.description) << " | "
@@ -68,6 +68,8 @@ module Enkaidu::Slash
               end
               io << escape_cell(formatted.join(", "))
             end
+            io << " | " << (sub_agent.allow_global_state.nil? ? "-" : sub_agent.allow_global_state.to_s)
+            io << " | " << (sub_agent.allow_shell_commands.nil? ? "-" : sub_agent.allow_shell_commands.to_s)
             io << " |\n"
           end
         end

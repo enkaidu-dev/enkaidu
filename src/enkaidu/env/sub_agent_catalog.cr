@@ -12,6 +12,8 @@ module Enkaidu
       getter toolsets : Array(ToolsetSpec)?
       getter mcp_servers : Array(String)?
       getter system_prompt : String?
+      getter allow_global_state : Bool?
+      getter allow_shell_commands : Bool?
       getter document : Markdown::Document
 
       def initialize(
@@ -22,6 +24,8 @@ module Enkaidu
         @toolsets : Array(ToolsetSpec)? = nil,
         @mcp_servers : Array(String)? = nil,
         @system_prompt : String? = nil,
+        @allow_global_state : Bool? = nil,
+        @allow_shell_commands : Bool? = nil,
       )
       end
 
@@ -71,6 +75,8 @@ module Enkaidu
             arr.compact_map(&.as_s?)
           end
           system_prompt = doc["system_prompt"].try(&.as_s?)
+          allow_global_state = doc["allow_global_state"].try(&.as_bool?)
+          allow_shell_commands = doc["allow_shell_commands"].try(&.as_bool?)
 
           definitions[name] = SubAgentDefinition.new(
             name: name,
@@ -80,6 +86,8 @@ module Enkaidu
             toolsets: toolsets,
             mcp_servers: mcp_servers,
             system_prompt: system_prompt,
+            allow_global_state: allow_global_state,
+            allow_shell_commands: allow_shell_commands,
           )
         end
 

@@ -33,7 +33,9 @@ module Enkaidu
                      system_prompt_name : String? = nil, exclude_last_turn = false,
                      sub_agent = false, renderer : SessionRenderer? = nil,
                      model : String? = nil, toolsets : Array(Env::SubAgentDefinition::ToolsetSpec)? = nil,
-                     sub_agent_guidance : String? = nil) : Nil
+                     sub_agent_guidance : String? = nil,
+                     allow_global_state : Bool? = nil,
+                     allow_shell_commands : Bool? = nil) : Nil
       @session_stack.push Session.new(fork_from: session,
         keep_tools: keep_tools,
         keep_prompts: keep_prompts,
@@ -44,7 +46,9 @@ module Enkaidu
         renderer: renderer,
         model: model,
         toolsets: toolsets,
-        sub_agent_guidance: sub_agent_guidance)
+        sub_agent_guidance: sub_agent_guidance,
+        allow_global_state: allow_global_state,
+        allow_shell_commands: allow_shell_commands)
     end
 
     def pop_session_with_transformed_response(prompt_prefix : String, new_response : String, replace : Bool = false, &)

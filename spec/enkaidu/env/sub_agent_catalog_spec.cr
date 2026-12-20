@@ -135,4 +135,43 @@ describe Enkaidu::Env::SubAgentCatalog do
       end
     end
   end
+
+  describe "allow_global_state and allow_shell_commands" do
+    it "parses optional boolean flags from frontmatter" do
+      with_temp_dir do |dir|
+        File.write(File.join(dir, "enabled.md"), <<-MD)
+        ---
+        description: Enabled agent
+        allow_global_state: true
+        allow_shell_commands: true
+        ---
+        Body.
+        MD
+
+        File.write(File.join(dir, "disabled.md"), <<-MD)
+        ---
+        description: Disabled agent
+        allow_global_state: false
+        allow_shell_commands: false
+        ---
+        Body.
+        MD
+
+        File.write(File.join(dir, "default.md"), <<-MD)
+        ---
+        description: Default agent
+        ---
+        Body.
+        MD
+
+        catalog = Enkaidu::Env::SubAgentCatalog.load(dir)
+        catalog["enabled"]?.not_nil!.allow_global_state.should be_true
+        catalog["enabled"]?.not_nil!.allow_shell_commands.should be_true
+        catalog["disabled"]?.not_nil!.allow_global_state.should be_false
+        catalog["disabled"]?.not_nil!.allow_shell_commands.should be_false
+        catalog["default"]?.not_nil!.allow_global_state.should be_nil
+        catalog["default"]?.not_nil!.allow_shell_commands.should be_nil
+      end
+    end
+  end
 end

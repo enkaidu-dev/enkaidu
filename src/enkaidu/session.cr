@@ -164,7 +164,9 @@ module Enkaidu
                    renderer : SessionRenderer? = nil,
                    model : String? = nil,
                    toolsets : Array(Env::SubAgentDefinition::ToolsetSpec)? = nil,
-                   @sub_agent_guidance : String? = nil)
+                   @sub_agent_guidance : String? = nil,
+                   @allow_global_state : Bool? = nil,
+                   @allow_shell_commands : Bool? = nil)
       @parent = fork_from
       @recorder = fork_from.recorder
       @opts = fork_from.opts
@@ -220,6 +222,8 @@ module Enkaidu
         @mcp_connections = fork_from.mcp_connections.dup
         @loaded_toolsets = fork_from.loaded_toolsets.dup
         fork_from.chat.each_tool do |tool|
+          next if @allow_global_state == false && tool.name.in?("global_state_get", "global_state_set")
+          next if @allow_shell_commands == false && tool.name == "shell_command"
           chat.with_tool tool
         end
       end
@@ -406,7 +410,18 @@ module Enkaidu
 
     # Return based on session override
     def allow_global_state? : Bool
-      opts.config.session.try(&.allow_global_state?) || false
+      case @allow_global_state
+      when Bool then @allow_global_state.as(Bool)
+      else           opts.config.session.try(&.allow_global_state?) || false
+      end
+    end
+
+    # Return based on session override
+    def allow_shell_commands? : Bool
+      case @allow_shell_commands
+      when Bool then @allow_shell_commands.as(Bool)
+      else           opts.config.session.try(&.allow_shell_commands?) || false
+      end
     end
 
     # Return based on session override
