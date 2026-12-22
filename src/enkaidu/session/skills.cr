@@ -120,6 +120,7 @@ module Enkaidu
       # The `<skills>` section of the system prompt, or nil when skills are
       # disabled or the catalog is empty.
       private def skills_system_prompt_section : String?
+        return if @allow_skills == false
         catalog = skill_catalog
         if !catalog.empty?
           "\n<skills>\n#{SYSPROMPT_SKILLS}\n\n#{catalog.to_prompt_table}\n\nUse `load_skill` to load a skill by name.\n</skills>"

@@ -166,7 +166,8 @@ module Enkaidu
                    toolsets : Array(Env::SubAgentDefinition::ToolsetSpec)? = nil,
                    @sub_agent_guidance : String? = nil,
                    @allow_global_state : Bool? = nil,
-                   @allow_shell_commands : Bool? = nil)
+                   @allow_shell_commands : Bool? = nil,
+                   @allow_skills : Bool? = nil)
       @parent = fork_from
       @recorder = fork_from.recorder
       @opts = fork_from.opts
@@ -224,6 +225,7 @@ module Enkaidu
         fork_from.chat.each_tool do |tool|
           next if @allow_global_state == false && tool.name.in?("global_state_get", "global_state_set")
           next if @allow_shell_commands == false && tool.name == "shell_command"
+          next if @allow_skills == false && tool.name == "load_skill"
           chat.with_tool tool
         end
       end

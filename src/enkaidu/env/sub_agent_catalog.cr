@@ -14,6 +14,7 @@ module Enkaidu
       getter system_prompt : String?
       getter allow_global_state : Bool?
       getter allow_shell_commands : Bool?
+      getter allow_skills : Bool?
       getter document : Markdown::Document
 
       def initialize(
@@ -26,6 +27,7 @@ module Enkaidu
         @system_prompt : String? = nil,
         @allow_global_state : Bool? = nil,
         @allow_shell_commands : Bool? = nil,
+        @allow_skills : Bool? = nil,
       )
       end
 
@@ -77,6 +79,7 @@ module Enkaidu
           system_prompt = doc["system_prompt"].try(&.as_s?)
           allow_global_state = doc["allow_global_state"].try(&.as_bool?)
           allow_shell_commands = doc["allow_shell_commands"].try(&.as_bool?)
+          allow_skills = doc["allow_skills"].try(&.as_bool?)
 
           definitions[name] = SubAgentDefinition.new(
             name: name,
@@ -88,6 +91,7 @@ module Enkaidu
             system_prompt: system_prompt,
             allow_global_state: allow_global_state,
             allow_shell_commands: allow_shell_commands,
+            allow_skills: allow_skills,
           )
         end
 

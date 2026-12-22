@@ -173,6 +173,7 @@ private class RecordingSubAgentSessionManager < Enkaidu::SessionManager
     sub_agent_guidance : String? = nil,
     allow_global_state : Bool? = nil,
     allow_shell_commands : Bool? = nil,
+    allow_skills : Bool? = nil,
     tool_context : Enkaidu::ToolContext? = nil,
   ) : String?
     @on_call.call({

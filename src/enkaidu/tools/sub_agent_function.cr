@@ -76,6 +76,7 @@ module Enkaidu
                     sub_agent_guidance: definition.guidance,
                     allow_global_state: definition.allow_global_state,
                     allow_shell_commands: definition.allow_shell_commands,
+                    allow_skills: definition.allow_skills,
                     tool_context: func.context
                   )
                 else

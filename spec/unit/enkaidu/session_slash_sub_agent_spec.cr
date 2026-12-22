@@ -122,10 +122,10 @@ Spectator.describe "Slash /sub_agent" do
         expect(renderer.sub_agent_spec_markdowns.last).to be_true
         # The catalog hash preserves file load order (sorted by the loader).
         expect(renderer.sub_agent_spec_helps.last).to eq(
-          "| Name | Description | Model | Toolsets | Global State | Shell Commands |\n" \
-          "|---|---|---|---|---|---|\n" \
-          "| helper | Helps with tasks | - | - | - | - |\n" \
-          "| researcher | Searches and synthesizes codebase information | claude-sonnet-4-20250514 | filesystem, search | - | - |\n"
+          "| Name | Description | Model | Toolsets | Global State | Shell Commands | Skills |\n" \
+          "|---|---|---|---|---|---|---|\n" \
+          "| helper | Helps with tasks | - | - | - | - | - |\n" \
+          "| researcher | Searches and synthesizes codebase information | claude-sonnet-4-20250514 | filesystem, search | - | - | - |\n"
         )
       end
     end

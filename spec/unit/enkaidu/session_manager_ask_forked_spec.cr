@@ -55,7 +55,8 @@ class AskForkedTestStack < Enkaidu::SessionStack
                    sub_agent = false, renderer : Enkaidu::SessionRenderer? = nil,
                    model : String? = nil, toolsets : Array(Enkaidu::Env::SubAgentDefinition::ToolsetSpec)? = nil,
                    sub_agent_guidance : String? = nil,
-                   allow_global_state : Bool? = nil, allow_shell_commands : Bool? = nil) : Nil
+                   allow_global_state : Bool? = nil, allow_shell_commands : Bool? = nil,
+                   allow_skills : Bool? = nil) : Nil
     @session_stack.push AskForkedTestSession.new(fork_from: session,
       keep_tools: keep_tools,
       keep_prompts: keep_prompts,
