@@ -42,7 +42,7 @@
   // Sanitize the cached SVG on read — a malicious spec could have cached
   // a dangerous SVG (e.g. with foreignObject or onerror handlers) before
   // this fix was deployed; sanitise at the boundary, not only at write time.
-  let initialHtml = cached !== undefined ? sanitizeSvg(cached) : "";
+  let initialHtml = $state(cached !== undefined ? sanitizeSvg(cached) : "");
 
   let container = $state<HTMLDivElement | null>(null);
 
@@ -69,7 +69,14 @@
     // single, reported, remembered failure — the same model the mermaid
     // fix used.
     const key = normalize_cache_key(source);
-    if (vega_cache.get(key) !== undefined || vega_cached_error(source) !== null) {
+    const cachedHtml = vega_cache.get(key);
+    if (cachedHtml !== undefined) {
+      if (!container.querySelector("svg")) {
+        initialHtml = sanitizeSvg(cachedHtml);
+      }
+      return;
+    }
+    if (vega_cached_error(source) !== null) {
       return;
     }
 
