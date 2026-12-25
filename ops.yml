@@ -7,6 +7,8 @@ dependencies:
 hooks:
   before:
     - mkdir -p bin/release bin/debug
+forwards:
+  w: webui
 actions:
   build-webui:
     command: make build-webui
