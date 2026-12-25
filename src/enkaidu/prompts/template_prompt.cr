@@ -46,6 +46,12 @@ module Enkaidu
       @template = CRINJA_ENV.from_string(sys_prompt.template)
     end
 
+    @@undefined_vars = {} of Fiber => Set(String)
+
+    def self.record_undefined(name : String)
+      @@undefined_vars[Fiber.current]?.try(&.add(name)) unless name.empty?
+    end
+
     def render(args : Hash(String, String)? = nil, profile : Env::Profile? = nil) : String
       ctx = {
         "arg" => args || ({} of String => String),
@@ -53,7 +59,27 @@ module Enkaidu
         "sys" => Env::SYSTEM_PROPERTIES,
       } of String => Crinja::Value | Hash(String, String) | Hash(String, String | Array(String) | Hash(String, String | Array(String)))
 
-      @template.render(ctx)
+      undefined_vars = Set(String).new
+      fiber = Fiber.current
+      @@undefined_vars[fiber] = undefined_vars
+      rendered = begin
+        @template.render(ctx)
+      ensure
+        @@undefined_vars.delete(fiber)
+      end
+
+      unless undefined_vars.empty?
+        vars = undefined_vars.to_a.sort!.join(", ")
+        @cli.renderer.warning_with("Template '#{@name}' referenced undefined variable(s): #{vars}")
+      end
+
+      rendered
     end
+  end
+end
+
+class Crinja::Undefined
+  def to_s(io)
+    Enkaidu::TemplatePrompt.record_undefined(@name)
   end
 end

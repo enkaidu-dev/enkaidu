@@ -92,5 +92,33 @@ Spectator.describe Enkaidu::TemplatePrompt do
       tp = Enkaidu::TemplatePrompt.new("loop", prompt_cfg, session)
       expect(tp.render(profile: profile)).to eq("[one][two]")
     end
+
+    it "warns once with all undefined variables when rendering undefined values" do
+      prompt_cfg = Enkaidu::Config::Prompt.from_yaml(<<-YAML)
+        description: "Undefined"
+        template: "Hello {{ arg.missing }}, {{ var.missing_var }}, and {{ arg.missing }}!"
+      YAML
+
+      tp = Enkaidu::TemplatePrompt.new("undef_test", prompt_cfg, session)
+      rendered = tp.render
+
+      expect(rendered).to eq("Hello , , and !")
+      warnings = session.renderer.as(EnkaiduWiretapTestRenderer).warnings
+      expect(warnings).to eq(["Template 'undef_test' referenced undefined variable(s): arg.missing, var.missing_var"])
+    end
+
+    it "does not warn when undefined variables are handled by default filter" do
+      prompt_cfg = Enkaidu::Config::Prompt.from_yaml(<<-YAML)
+        description: "Defaulted"
+        template: "Hello {{ word | default('world') }}!"
+      YAML
+
+      tp = Enkaidu::TemplatePrompt.new("default_test", prompt_cfg, session)
+      rendered = tp.render
+
+      expect(rendered).to eq("Hello world!")
+      warnings = session.renderer.as(EnkaiduWiretapTestRenderer).warnings
+      expect(warnings).to be_empty
+    end
   end
 end
