@@ -6,7 +6,7 @@ class DummyTemplatePrompt < Enkaidu::TemplatePrompt
     @name = "hello"
     @description = "Dummy description"
     @origin = "test"
-    @template = Liquid::Template.parse("Hello Prompt")
+    @template = CRINJA_ENV.from_string("Hello Prompt")
   end
 end
 

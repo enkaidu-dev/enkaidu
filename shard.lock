@@ -2,7 +2,7 @@ version: 2.0
 shards:
   ameba:
     git: https://github.com/crystal-ameba/ameba.git
-    version: 1.7.0
+    version: 1.7.1
 
   baked_file_system:
     git: https://github.com/ralsina/baked_file_system.git
@@ -20,6 +20,10 @@ shards:
     git: https://github.com/naqvis/crimage.git
     version: 1.0.5+git.commit.7d3244a3850646e3d398cef071f7c3e3f52c7518
 
+  crinja:
+    git: https://github.com/straight-shoota/crinja.git
+    version: 0.9.0
+
   docopt:
     git: https://github.com/ralsina/docopt.cr.git
     version: 1.5.0
@@ -35,10 +39,6 @@ shards:
   json-schema:
     git: https://github.com/spider-gazelle/json-schema.git
     version: 2.1.1
-
-  liquid:
-    git: https://github.com/amberframework/liquid.cr.git
-    version: 1.0.0
 
   mcpc:
     git: https://github.com/nogginly/mcpc.cr.git

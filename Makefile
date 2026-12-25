@@ -51,8 +51,7 @@ endef
 deps:
 	$(SHARDS) check || ($(SHARDS) install && \
 	  mkdir -p bin && \
-	  cp lib/ameba/bin/ameba.cr bin && \
-	  $(CRYSTAL) build -o bin/ameba bin/ameba.cr) && \
+	  $(CRYSTAL) build -o bin/ameba lib/ameba/bin/ameba.cr) && \
 	cd webui && npm i && cd ..
 
 # Create output directories (ops 'before' hook: mkdir -p bin/release bin/debug)
