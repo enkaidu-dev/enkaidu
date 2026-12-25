@@ -185,7 +185,7 @@
         Rendering chart…
       </div>
     {/if}
-    <div bind:this={container} class="w-full max-w-full overflow-hidden" class:opacity-0={!chartLoaded}>
+    <div bind:this={container} class={['w-full max-w-full overflow-hidden', !chartLoaded && 'opacity-0']}>
       {@html initialHtml}
     </div>
   </div>
