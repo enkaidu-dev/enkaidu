@@ -1,4 +1,5 @@
 require "./session_stack"
+require "./scoped_renderer"
 
 require "../sucre/key_value_store"
 
@@ -15,6 +16,9 @@ module Enkaidu
 
     # Maintain a global key/value state in memory
     getter global_state : KeyValueStore::InMemory
+
+    # Coordinates interactive user prompts across sub-agents
+    getter prompt_mutex = Mutex.new
 
     # The app / runtime can inject tools that are available to all sessions
     protected getter injected_tools = [] of LLM::LocalFunction
@@ -91,21 +95,78 @@ module Enkaidu
     # Push a session in current stack, make a query, and then extract the session outline
     # before popping the session. Return the extracted session as a JSON string,
     # or `nil` on error. Track when it's a sub-agent so we can report how many sub-agents are nested
-    def ask_forked_session(query : String, keep_history = false, exclude_last_turn = false, sub_agent = false) : String?
+    def ask_forked_session(query : String, keep_history = false, exclude_last_turn = false,
+                           sub_agent = false,
+                           render_mode : ScopedRenderer::Mode = ScopedRenderer::Mode::Passthrough,
+                           model : String? = nil,
+                           toolsets : Array(Env::SubAgentDefinition::ToolsetSpec)? = nil,
+                           mcp_servers : Array(String)? = nil,
+                           sub_agent_guidance : String? = nil,
+                           allow_global_state : Bool? = nil,
+                           allow_shell_commands : Bool? = nil,
+                           allow_skills : Bool? = nil,
+                           tool_context : ToolContext? = nil) : String?
       stack = current
+      fork_renderer = if sub_agent
+                        ScopedRenderer.new(parent: stack.session.renderer,
+                          mode: render_mode,
+                          prompt_mutex: @prompt_mutex)
+                      end
       stack.push_session(keep_history: keep_history,
         keep_tools: true, keep_prompts: true,
         exclude_last_turn: exclude_last_turn,
-        sub_agent: sub_agent)
+        sub_agent: sub_agent,
+        renderer: fork_renderer,
+        model: model,
+        toolsets: toolsets,
+        sub_agent_guidance: sub_agent_guidance,
+        allow_global_state: allow_global_state,
+        allow_shell_commands: allow_shell_commands,
+        allow_skills: allow_skills)
       session = stack.session
-      session.renderer.session_pushed(depth: stack.depth, keep_history: keep_history,
-        keep_tools: true, keep_prompts: true)
-      session.ask_sync(query)
-      extract = session.chat.extract_conversations(LLM::Conversation::SessionOuter)
-      stack.pop_session(SessionStack::Retain::None) do
-        session.renderer.session_popped(depth: stack.depth)
+      opened_mcp_conns = [] of McpConnection
+      begin
+        inject_forked_capability_tools(session, tool_context, allow_global_state, allow_shell_commands, allow_skills) if tool_context
+        if mcp_servers
+          mcp_servers.each do |name|
+            next if session.mcp_connections.any? { |conn| conn.config_name == name }
+            before_conns = session.mcp_connections.dup
+            session.use_mcp_by(name)
+            session.mcp_connections.each do |conn|
+              opened_mcp_conns << conn unless before_conns.includes?(conn)
+            end
+          end
+        end
+        session.renderer.session_pushed(depth: stack.depth, keep_history: keep_history,
+          keep_tools: true, keep_prompts: true)
+        session.ask_sync(query)
+        session.chat.extract_conversations(LLM::Conversation::SessionOuter)
+      ensure
+        opened_mcp_conns.each do |conn|
+          session.disconnect_mcp(conn)
+        end
+        stack.pop_session(SessionStack::Retain::None) do
+          session.renderer.session_popped(depth: stack.depth)
+        end
       end
-      extract
+    end
+
+    private def inject_forked_capability_tools(session : Session, tool_context : ToolContext,
+                                               allow_global_state : Bool?, allow_shell_commands : Bool?,
+                                               allow_skills : Bool?) : Nil
+      existing = Set(String).new
+      session.chat.each_tool { |tool| existing << tool.name }
+
+      if allow_global_state == true
+        session.chat.with_tool GlobalStateGetFunction.new(tool_context) unless existing.includes?("global_state_get")
+        session.chat.with_tool GlobalStateSetFunction.new(tool_context) unless existing.includes?("global_state_set")
+      end
+      if allow_shell_commands == true
+        session.chat.with_tool ShellCommandFunction.new(tool_context) unless existing.includes?("shell_command")
+      end
+      if allow_skills != false && !session.skill_catalog.empty?
+        session.chat.with_tool LoadSkillFunction.new(tool_context) unless existing.includes?("load_skill")
+      end
     end
 
     def each(&)

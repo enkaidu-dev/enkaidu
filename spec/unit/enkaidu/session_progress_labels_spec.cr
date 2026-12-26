@@ -25,7 +25,7 @@ end
 
 class ProgressLabelProbeSession < Enkaidu::Session
   def self.for_test : self
-    obj = uninitialized(ProgressLabelProbeSession)
+    obj = uninitialized (ProgressLabelProbeSession)
     obj
   end
 

@@ -19,7 +19,7 @@ Spectator.describe Enkaidu::InterruptHandler do
   end
 
   describe "#check!" do
-    it "raises UserInterruptError when interrupted flag is set and resets flag" do
+    it "raises UserInterruptError when interrupted flag is set and keeps flag set until turn unwinds" do
       handler.begin_turn
       handler.trigger!
 
@@ -27,8 +27,8 @@ Spectator.describe Enkaidu::InterruptHandler do
         handler.check!
       end.to raise_error(Enkaidu::InterruptHandler::UserInterruptError)
 
-      # Flag should be reset after raising
-      expect(handler.interrupted?).to be_false
+      # Flag should remain set until the outermost turn completes
+      expect(handler.interrupted?).to be_true
     end
 
     it "does not raise when not interrupted" do

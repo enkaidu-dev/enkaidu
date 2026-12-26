@@ -8,7 +8,7 @@ Spectator.describe Tools::ImageEditing::ReadImageFileTool do
   include ImageToolSpecFixtures
 
   let(:temp_dir) { "spec/tmp_read_image_test" }
-  let(:runner)   { Tools::ImageEditing::ReadImageFileTool::Runner.new }
+  let(:runner) { Tools::ImageEditing::ReadImageFileTool::Runner.new }
 
   before { Dir.mkdir_p(temp_dir) }
   after { rm_rf_dir(temp_dir) if Dir.exists?(temp_dir) }
@@ -93,14 +93,14 @@ Spectator.describe Tools::ImageEditing::ReadImageFileTool do
   context "fails when file_path is not provided" do
     it "returns an error" do
       expect_error(runner.execute(make_args),
-                   /The required path was not specified/)
+        /The required path was not specified/)
     end
   end
 
   context "fails when the file does not exist" do
     it "returns an error" do
       expect_error(runner.execute(make_args(path: File.join(temp_dir, "ghost.png"))),
-                   /does not exist/)
+        /does not exist/)
     end
   end
 
@@ -111,7 +111,7 @@ Spectator.describe Tools::ImageEditing::ReadImageFileTool do
 
     it "returns an error" do
       expect_error(runner.execute(make_args(path: sub_dir)),
-                   /does not exist/)
+        /does not exist/)
     end
   end
 
@@ -122,7 +122,7 @@ Spectator.describe Tools::ImageEditing::ReadImageFileTool do
 
     it "returns an error" do
       expect_error(runner.execute(make_args(path: file_path)),
-                   /is not an image file/)
+        /is not an image file/)
     end
   end
 
@@ -131,7 +131,7 @@ Spectator.describe Tools::ImageEditing::ReadImageFileTool do
 
     it "returns an error" do
       expect_error(runner.execute(make_args(path: outside_path)),
-                   /is not allowed/)
+        /is not allowed/)
     end
   end
 end

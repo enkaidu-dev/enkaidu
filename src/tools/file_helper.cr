@@ -25,6 +25,11 @@ module Tools
         path.includes?("/#{DELETED_FILES_PATH}")
     end
 
+    def path_in_tmp_folder?(resolved_path : String)
+      tmp_dir = resolve_path("tmp")
+      resolved_path.starts_with?("#{tmp_dir}#{File::SEPARATOR}")
+    end
+
     def within_current_directory?(requested_path)
       requested_path.starts_with?(Dir.current)
     end
@@ -82,13 +87,17 @@ module Tools
       end
     end
 
-    def confirm_save_path(save_as_file : String?, overwrite : Bool) : String?
+    def confirm_save_path(save_as_file : String?, overwrite : Bool, readonly : Bool = false) : String?
       return unless save_as_file
 
       full = resolve_path(save_as_file)
 
       unless within_current_directory?(full)
         raise ArgumentError.new("Access to the specified path '#{save_as_file}' is not allowed.")
+      end
+
+      if readonly && !path_in_tmp_folder?(full)
+        raise ArgumentError.new("In readonly mode, saving is only allowed in the `tmp/` folder (cannot save to '#{save_as_file}').")
       end
 
       if file_exists?(full)

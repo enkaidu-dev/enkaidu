@@ -1,7 +1,7 @@
 require "colorize"
 
 require "../../llm"
-require "../../mcpc"
+require "mcpc"
 
 module Enkaidu
   # Defines a tool / function from an MCP server
@@ -16,26 +16,20 @@ module Enkaidu
     getter side_effects : LLM::Function::SideEffects = SideEffects::All
 
     # Accessible to the function's Runner
-    protected getter mcpc : MCPC::HttpConnection
+    protected getter mcpc : McpConnection
     protected getter cli : Session
 
     @input_schema : JSON::Any
 
-    # Initialize with the JSON representation of the tool return by MCP "tools/list", and the
-    # MCPC connection to use to make the tool call
-    def initialize(tool_def : JSON::Any, @mcpc, @cli)
+    # Initialize with the MCPC::Tool definition returned by MCP "tools/list", and the
+    # McpConnection to use to make the tool call
+    def initialize(tool_def : MCPC::Tool, @mcpc, @cli)
       # Extract the function specification from the tool definition
       @origin = mcpc.origin
-      @name = tool_def["name"].as_s
-      if tmp = tool_def["title"]?
-        @title = tmp.as_s
-      end
-      @description = if tmp = tool_def["description"]?
-                       tmp.as_s
-                     else
-                       @name # if no description, use name as description.
-                     end
-      @input_schema = validate_input_schema(tool_def["inputSchema"])
+      @name = tool_def.name
+      @title = tool_def.title
+      @description = tool_def.description || @name
+      @input_schema = validate_input_schema(tool_def.input_schema)
     end
 
     private EMPTY_PARAMS_SCHEMA = JSON.parse("{ \"type\": \"object\", \"properties\": {}}")
@@ -65,13 +59,33 @@ module Enkaidu
       # String with the JSON value.
       def execute(args : JSON::Any) : String
         func.cli.renderer.mcp_calling_tool(func.mcpc.uri, func.name, args)
-        if result = func.mcpc.call_tool(func.name, args.as_h)
-          result = result.to_json
-          func.cli.renderer.mcp_calling_tool_result(func.mcpc.uri, func.name, result)
-          result
-        else
-          "null"
+        result = func.cli.with_progress("Calling #{func.name}") do
+          func.mcpc.call_tool(func.name, args.as_h)
         end
+        result_json = JSON.build do |json|
+          json.object do
+            json.field "isError", result.error?
+            json.field "content" do
+              json.array do
+                result.content.each do |block|
+                  case block
+                  when MCPC::UnknownContent
+                    block.raw.to_json(json)
+                  when MCPC::TextContent, MCPC::ImageContent, MCPC::AudioContent, MCPC::ResourceLink, MCPC::EmbeddedResource
+                    block.to_json(json)
+                  end
+                end
+              end
+            end
+            if sc = result.structured_content
+              json.field "structuredContent" do
+                sc.to_json(json)
+              end
+            end
+          end
+        end
+        func.cli.renderer.mcp_calling_tool_result(func.mcpc.uri, func.name, result_json)
+        result_json
       rescue ex
         func.cli.handle_mcpc_error(ex)
         "null"

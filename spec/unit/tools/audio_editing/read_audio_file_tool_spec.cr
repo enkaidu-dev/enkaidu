@@ -7,7 +7,7 @@ Spectator.describe Tools::AudioEditing::ReadAudioFileTool do
   include AudioToolSpecFixtures
 
   let(:temp_dir) { "spec/tmp_read_audio_test" }
-  let(:runner)   { Tools::AudioEditing::ReadAudioFileTool::Runner.new }
+  let(:runner) { Tools::AudioEditing::ReadAudioFileTool::Runner.new }
 
   before { Dir.mkdir_p(temp_dir) }
   after { rm_rf_dir(temp_dir) if Dir.exists?(temp_dir) }
@@ -93,14 +93,14 @@ Spectator.describe Tools::AudioEditing::ReadAudioFileTool do
   context "fails when path is not provided" do
     it "returns an error" do
       expect_error(runner.execute(make_args),
-                   /The required `path` was not specified/)
+        /The required `path` was not specified/)
     end
   end
 
   context "fails when the file does not exist" do
     it "returns an error" do
       expect_error(runner.execute(make_args(path: File.join(temp_dir, "ghost.wav"))),
-                   /does not exist/)
+        /does not exist/)
     end
   end
 
@@ -111,7 +111,7 @@ Spectator.describe Tools::AudioEditing::ReadAudioFileTool do
 
     it "returns an error" do
       expect_error(runner.execute(make_args(path: sub_dir)),
-                   /does not exist/)
+        /does not exist/)
     end
   end
 
@@ -122,7 +122,7 @@ Spectator.describe Tools::AudioEditing::ReadAudioFileTool do
 
     it "returns an error" do
       expect_error(runner.execute(make_args(path: file_path)),
-                   /not an allowed audio format/)
+        /not an allowed audio format/)
     end
   end
 
@@ -131,7 +131,7 @@ Spectator.describe Tools::AudioEditing::ReadAudioFileTool do
 
     it "returns an error" do
       expect_error(runner.execute(make_args(path: outside_path)),
-                   /is not allowed/)
+        /is not allowed/)
     end
   end
 end

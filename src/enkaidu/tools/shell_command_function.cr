@@ -98,7 +98,7 @@ module Enkaidu
 
     # Returns CordonHow for how commands should run cordoned off
     def run_with_cordon : CordonHow
-      config = runtime.options.config
+      config = context.config
       case config.cordon!.mode
       when ProfileConfig::Cordon::Mode::COMMANDS
         # In Command mode, though, use readonly? flag to decide
@@ -121,7 +121,7 @@ module Enkaidu
       when String        then [value]
       else
         if env_fallback && (from_env = ENV[env_fallback]?.try(&.split(" ")))
-          runtime.renderer.warning_with("Env var `#{env_fallback}` for #{TOOL_NAME} is deprecated. Use tool settings property `#{name}` instead.")
+          context.renderer.warning_with("Env var `#{env_fallback}` for #{TOOL_NAME} is deprecated. Use tool settings property `#{name}` instead.")
           from_env
         else
           [] of String
@@ -199,13 +199,14 @@ module Enkaidu
         command = command.strip
         return error_response("The required 'command' was empty.") if command.empty?
 
+        readonly = func.context.config.session.try(&.readonly?) || false
         save_stdout_path = nil
         save_stderr_path = nil
         if (save_path = args[PARAM_SAVE_PATH]?.try(&.as_s?)) && !save_path.strip.empty?
           begin
             overwrite = args[PARAM_OVERWRITE]?.try(&.as_bool?) || false
-            save_stdout_path = confirm_save_path("#{save_path}_stdout.txt", overwrite)
-            save_stderr_path = confirm_save_path("#{save_path}_stderr.txt", overwrite)
+            save_stdout_path = confirm_save_path("#{save_path}_stdout.txt", overwrite, readonly: readonly)
+            save_stderr_path = confirm_save_path("#{save_path}_stderr.txt", overwrite, readonly: readonly)
           rescue ex
             return error_response(ex.to_s)
           end
@@ -289,19 +290,21 @@ module Enkaidu
           end
           policy.working_dir = Dir.current
         end
-        if runtime_policy = func.runtime.cordon_policy
+        if runtime_policy = func.context.cordon_policy
           cmd_policy = cmd_policy.merge(runtime_policy)
           # Allow network access IF cordon policy allows networking AND cmd matches the network allowed list
           cmd_policy.allow_network = runtime_policy.allow_network? && network_access_allowed?(cmd)
         end
 
         # Check
-        result = if func.execute_through_shell?
-                   Cordon.run([cmd], cmd_policy, shell: true)
-                 else
-                   argv = Process.parse_arguments(cmd)
-                   Cordon.run(argv, cmd_policy)
-                 end
+        result = func.context.with_progress("Running") do
+          if func.execute_through_shell?
+            Cordon.run([cmd], cmd_policy, shell: true)
+          else
+            argv = Process.parse_arguments(cmd)
+            Cordon.run(argv, cmd_policy)
+          end
+        end
         {exit_code: result.exit_code, stdout: result.stdout, stderr: result.stderr}
       end
 
@@ -349,7 +352,7 @@ module Enkaidu
                    }
                  end
 
-        func.runtime.renderer.user_confirm_security_question?(
+        func.context.renderer.ask_confirmation?(
           description: "The agent's AI model wants to run the following system command#{has_restricted || ""}",
           subject: command,
           banner: banner
@@ -363,6 +366,9 @@ module Enkaidu
         if stdout_path && stderr_path
           # Try and save and return paths on success
           begin
+            if func.context.config.session.try(&.readonly?)
+              func.context.renderer.warning_with("In readonly mode, still writing to `tmp/` folder: #{stdout_path}, #{stderr_path}")
+            end
             mkdir_and_write_file(stdout_path, result[:stdout])
             mkdir_and_write_file(stderr_path, result[:stderr])
             return {RESPONSE_COMMAND => command,
@@ -375,7 +381,7 @@ module Enkaidu
           rescue ex
             # If writing failes then warn user and proceed to return content (truncated if needed)
             # with a message explaining
-            func.runtime.renderer.warning_with("Unable to save as file, ignoring: #{ex}")
+            func.context.renderer.warning_with("Unable to save as file, ignoring: #{ex}")
             save_as_error = ex
           end
         end

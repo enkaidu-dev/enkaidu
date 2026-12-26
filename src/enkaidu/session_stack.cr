@@ -31,14 +31,26 @@ module Enkaidu
 
     def push_session(keep_tools = true, keep_prompts = true, keep_history = true,
                      system_prompt_name : String? = nil, exclude_last_turn = false,
-                     sub_agent = false) : Nil
+                     sub_agent = false, renderer : SessionRenderer? = nil,
+                     model : String? = nil, toolsets : Array(Env::SubAgentDefinition::ToolsetSpec)? = nil,
+                     sub_agent_guidance : String? = nil,
+                     allow_global_state : Bool? = nil,
+                     allow_shell_commands : Bool? = nil,
+                     allow_skills : Bool? = nil) : Nil
       @session_stack.push Session.new(fork_from: session,
         keep_tools: keep_tools,
         keep_prompts: keep_prompts,
         keep_history: keep_history,
         system_prompt_name: system_prompt_name,
         exclude_last_turn: exclude_last_turn,
-        sub_agent: sub_agent)
+        sub_agent: sub_agent,
+        renderer: renderer,
+        model: model,
+        toolsets: toolsets,
+        sub_agent_guidance: sub_agent_guidance,
+        allow_global_state: allow_global_state,
+        allow_shell_commands: allow_shell_commands,
+        allow_skills: allow_skills)
     end
 
     def pop_session_with_transformed_response(prompt_prefix : String, new_response : String, replace : Bool = false, &)

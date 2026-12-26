@@ -27,6 +27,10 @@ private class ConnectionSpecConnection < LLM::Connection
     post_and_stream(body) { |response| yield response }
   end
 
+  def test_connect
+    connect
+  end
+
   private def attempt_post_and_stream(body, session_id : String? = nil, path : String? = nil, &)
     @attempts += 1
     if @attempts <= @failures
@@ -73,6 +77,25 @@ Spectator.describe LLM::Connection do
       end.to raise_error(IO::Error)
 
       expect(connection.attempts).to eq(2)
+    end
+  end
+
+  describe "tls_cert_file" do
+    it "defaults to nil and can be configured via LLM.connection_by" do
+      default_conn = LLM.connection_by("openai").not_nil!
+      expect(default_conn.tls_cert_file).to be_nil
+
+      cert_conn = LLM.connection_by("openai", tls_cert_file: "/path/to/ca.pem").not_nil!
+      expect(cert_conn.tls_cert_file).to eq("/path/to/ca.pem")
+    end
+
+    it "configures OpenSSL context with tls_cert_file when connecting" do
+      conn = ConnectionSpecConnection.new
+      conn.tls_cert_file = "/nonexistent/ca-cert.pem"
+
+      expect do
+        conn.test_connect
+      end.to raise_error(OpenSSL::Error)
     end
   end
 end
