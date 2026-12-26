@@ -56,6 +56,30 @@ Spectator.describe Enkaidu::Config do
       expect(reasoning_map.has_key?(::LLM::Reasoning::Max)).to be_true
     end
 
+    it "parses optional tls_cert_file on llms entries" do
+      yaml = <<-YAML
+        llms:
+          local_tls:
+            provider: openai
+            tls_cert_file: /etc/ssl/certs/local-llm.pem
+            models:
+              - name: local-model
+                model: llama3
+          default_tls:
+            provider: openai
+            models:
+              - name: remote-model
+                model: gpt-5
+        YAML
+
+      config = Enkaidu::Config.from_yaml(yaml)
+      local = config.find_llm_and_model_by?("local-model").not_nil!
+      expect(local[:llm].tls_cert_file).to eq("/etc/ssl/certs/local-llm.pem")
+
+      remote = config.find_llm_and_model_by?("remote-model").not_nil!
+      expect(remote[:llm].tls_cert_file).to be_nil
+    end
+
     it "finds llms and models by actual name, provider, and mcp_server by url" do
       yaml = <<-YAML
         llms:

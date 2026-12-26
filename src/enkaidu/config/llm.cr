@@ -45,6 +45,7 @@ module Enkaidu
       end
 
       getter provider : String
+      getter tls_cert_file : String?
       getter settings : Settings?
       getter models : Array(Model)?
       # Use this to populate environment variables for the specific

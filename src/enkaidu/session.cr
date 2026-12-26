@@ -135,11 +135,15 @@ module Enkaidu
         else
           renderer.warning_with("Unknown model '#{unique_model_name}`; using default from config.")
         end
+      elsif opts.provider_type
+        # options received model to use and knows the config for llm and model
+        @llm_config = opts.config_for_llm
+        @model_config = opts.config_for_model
       end
 
       setup_envs_from_config
       llm_conn = if provider_name = provider_type || opts.provider_type
-                   LLM.connection_by(provider: provider_name)
+                   LLM.connection_by(provider: provider_name, tls_cert_file: @llm_config.try(&.tls_cert_file))
                  end
       @connection = llm_conn ||
                     opts.error_and_exit_with "FATAL: Unknown provider type: #{opts.provider_type}", opts.help
@@ -188,7 +192,7 @@ module Enkaidu
                                 @unique_model_name = model
                                 @llm_config = ai[:llm]
                                 @model_config = ai[:model]
-                                @connection = LLM.connection_by(provider: ai[:llm].provider) || fork_from.connection
+                                @connection = LLM.connection_by(provider: ai[:llm].provider, tls_cert_file: ai[:llm].tls_cert_file) || fork_from.connection
                                 ai[:model].model
                               else
                                 model

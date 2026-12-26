@@ -25,17 +25,19 @@ module LLM
 
   # Returns an instance of a provider-specific `LLM::Connection`, for known `provider` (one of
   # `openai`, `ollama`, `azure_openai`, or `google_ai_studio`) or `nil` if unknown.
-  def self.connection_by(provider : String) : Connection?
-    case provider
-    when "openai"                  then OpenAI::Connection.new
-    when "openai:responses"        then OpenAI::Connection.new(LLM::ProtocolKind::Responses)
-    when "ollama"                  then Ollama::Connection.new
-    when "ollama:responses"        then Ollama::Connection.new(LLM::ProtocolKind::Responses)
-    when "azure_foundry"           then AzureFoundry::Connection.new
-    when "azure_foundry:responses" then AzureFoundry::Connection.new(LLM::ProtocolKind::Responses)
-    when "azure_openai"            then AzureOpenAI::Connection.new
-    when "google_ai_studio"        then GoogleAIStudio::Connection.new
-    end
+  def self.connection_by(provider : String, tls_cert_file : String? = nil) : Connection?
+    conn = case provider
+           when "openai"                  then OpenAI::Connection.new
+           when "openai:responses"        then OpenAI::Connection.new(LLM::ProtocolKind::Responses)
+           when "ollama"                  then Ollama::Connection.new
+           when "ollama:responses"        then Ollama::Connection.new(LLM::ProtocolKind::Responses)
+           when "azure_foundry"           then AzureFoundry::Connection.new
+           when "azure_foundry:responses" then AzureFoundry::Connection.new(LLM::ProtocolKind::Responses)
+           when "azure_openai"            then AzureOpenAI::Connection.new
+           when "google_ai_studio"        then GoogleAIStudio::Connection.new
+           end
+    conn.try &.tls_cert_file = tls_cert_file
+    conn
   end
 
   # Returns the provider label for the given connection instance
