@@ -164,7 +164,6 @@ module Enkaidu
             seconds = case val
                       when Int64, Int32 then val.to_f64
                       when Float64      then val
-                      else                   nil
                       end
             result[prefix.to_s] = (seconds && seconds > 0) ? seconds.seconds : nil
           end
