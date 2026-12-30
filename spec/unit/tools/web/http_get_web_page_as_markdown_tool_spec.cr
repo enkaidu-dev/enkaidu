@@ -1,12 +1,14 @@
 require "../../../spec_helper"
+require "../../../support/enkaidu_session_helpers"
 require "json"
 
 Spectator.describe Tools::Web::HttpGetWebAsMarkdownTool do
   include WebToolSpecHelpers
+  include LLMSpecHelpers
 
   let(:renderer) { WebToolTestRenderer.new }
   let(:settings) { web_tool_settings }
-  let(:tool)   { Tools::Web::HttpGetWebAsMarkdownTool.new(renderer, settings) }
+  let(:tool) { Tools::Web::HttpGetWebAsMarkdownTool.new(renderer, settings) }
   let(:runner) { Tools::Web::HttpGetWebAsMarkdownTool::Runner.new(tool) }
 
   # -------------------------------------------------
@@ -181,8 +183,8 @@ Spectator.describe Tools::Web::HttpGetWebAsMarkdownTool do
   context "when the save path is outside the current directory" do
     it "returns an error before fetching" do
       result = parse_run_result(run_runner(runner, {
-        "url"          => "https://example.com",
-        "reason"       => "Testing outside path.",
+        "url"       => "https://example.com",
+        "reason"    => "Testing outside path.",
         "save_path" => File.expand_path("/tmp/enkaidu_http_web_test_outside.md"),
       }))
 
@@ -200,8 +202,8 @@ Spectator.describe Tools::Web::HttpGetWebAsMarkdownTool do
 
     it "returns an error" do
       result = parse_run_result(run_runner(runner, {
-        "url"          => "https://example.com",
-        "reason"       => "Testing save conflict.",
+        "url"       => "https://example.com",
+        "reason"    => "Testing save conflict.",
         "save_path" => "spec/tmp_http_web_test/existing.md",
       }))
 
@@ -221,10 +223,10 @@ Spectator.describe Tools::Web::HttpGetWebAsMarkdownTool do
       # No server listens on this port, so the fetch itself fails;
       # the point is that the save validation does not error first.
       result = parse_run_result(run_runner(runner, {
-        "url"          => "http://127.0.0.1:1/x",
-        "reason"       => "Testing overwrite.",
+        "url"       => "http://127.0.0.1:1/x",
+        "reason"    => "Testing overwrite.",
         "save_path" => "spec/tmp_http_web_test/existing.md",
-        "overwrite"    => true,
+        "overwrite" => true,
       }))
 
       expect(result[:success]).to be_false
@@ -244,10 +246,10 @@ Spectator.describe Tools::Web::HttpGetWebAsMarkdownTool do
 
     it "returns an error" do
       result = parse_run_result(run_runner(runner, {
-        "url"          => "https://example.com",
-        "reason"       => "Testing deleted-files protection.",
+        "url"       => "https://example.com",
+        "reason"    => "Testing deleted-files protection.",
         "save_path" => save_path,
-        "overwrite"    => true,
+        "overwrite" => true,
       }))
 
       expect(result[:success]).to be_false
@@ -324,6 +326,64 @@ Spectator.describe Tools::Web::HttpGetWebAsMarkdownTool do
       expect(second[:success]).to be_false
       expect(second[:error_msg]).to match(/An error occurred while making the HTTP request/)
       expect(renderer.permission_questions.size).to eq(1)
+    end
+  end
+
+  context "in readonly mode" do
+    it "rejects non-tmp/ save_paths" do
+      with_ollama_envs do
+        ro_renderer = EnkaiduWiretapTestRenderer.new
+        options = EnkaiduWiretapTestOptions.new(ro_renderer, "ollama")
+        runtime = Enkaidu::Runtime.new(options, ro_renderer)
+        ro_config = Enkaidu::Config.from_json(%({"session": {"readonly": true}}))
+        tool_context = Enkaidu::ToolContext.new(
+          renderer: ro_renderer,
+          config: ro_config,
+          session_manager: runtime.session_manager,
+          cordon_policy: runtime.cordon_policy,
+        )
+        ro_tool = Tools::Web::HttpGetWebAsMarkdownTool.new(ro_renderer, settings)
+        ro_tool.context = tool_context
+        ro_runner = Tools::Web::HttpGetWebAsMarkdownTool::Runner.new(ro_tool)
+
+        result = parse_run_result(run_runner(ro_runner, {
+          "url"       => "https://example.com",
+          "reason"    => "Testing readonly non-tmp path.",
+          "save_path" => "spec/readonly_test_page.md",
+        }))
+
+        expect(result[:success]).to be_false
+        expect(result[:error_msg]).to match(/readonly mode.*tmp\//)
+      end
+    end
+
+    it "allows tmp/ save_paths" do
+      with_ollama_envs do
+        ro_renderer = EnkaiduWiretapTestRenderer.new
+        options = EnkaiduWiretapTestOptions.new(ro_renderer, "ollama")
+        runtime = Enkaidu::Runtime.new(options, ro_renderer)
+        ro_config = Enkaidu::Config.from_json(%({"session": {"readonly": true}}))
+        tool_context = Enkaidu::ToolContext.new(
+          renderer: ro_renderer,
+          config: ro_config,
+          session_manager: runtime.session_manager,
+          cordon_policy: runtime.cordon_policy,
+        )
+        ro_tool = Tools::Web::HttpGetWebAsMarkdownTool.new(ro_renderer, settings)
+        ro_tool.context = tool_context
+        ro_runner = Tools::Web::HttpGetWebAsMarkdownTool::Runner.new(ro_tool)
+
+        tmp_rel = "tmp/readonly_test_page_#{Random.rand(100_000)}.md"
+        result = parse_run_result(run_runner(ro_runner, {
+          "url"       => "http://127.0.0.1:1/x",
+          "reason"    => "Testing readonly tmp path.",
+          "save_path" => tmp_rel,
+        }))
+
+        expect(result[:success]).to be_false
+        expect(result[:error_msg]).to_not match(/readonly mode/)
+        expect(result[:error_msg]).to match(/An error occurred while making the HTTP request/)
+      end
     end
   end
 end

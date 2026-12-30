@@ -77,17 +77,21 @@
      or keyboard focus enters it. -->
 <div class={bar_class}>
   {#each actions as action (action.id)}
-    {@const active = success_id === action.id}
-    {@const Icon = active && action.success_icon ? action.success_icon : action.icon}
-    {@const label = active ? (action.success_label ?? action.label) : action.label}
-    <div class="tooltip tooltip-top" data-tip={label}>
+    <div
+      class="tooltip tooltip-top"
+      data-tip={success_id === action.id ? (action.success_label ?? action.label) : action.label}
+    >
       <button
         class="btn btn-ghost btn-xs"
-        title={label}
-        aria-label={label}
+        title={success_id === action.id ? (action.success_label ?? action.label) : action.label}
+        aria-label={success_id === action.id ? (action.success_label ?? action.label) : action.label}
         onclick={(e) => fire(action, e)}
       >
-        <Icon />
+        {#if success_id === action.id && action.success_icon}
+          <action.success_icon />
+        {:else}
+          <action.icon />
+        {/if}
       </button>
     </div>
   {/each}

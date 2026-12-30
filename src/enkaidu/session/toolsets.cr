@@ -60,6 +60,9 @@ module Enkaidu
         fun_name = tool_class.function_name
         settings = opts.config.tool_settings_by_name(fun_name)
         tool = tool_class.new(renderer, settings)
+        if tool.is_a?(Tools::BuiltInFunction)
+          tool.context = ToolContext.new(renderer: renderer, config: opts.config, session: self)
+        end
         chat.with_tool(tool)
         tool
       end

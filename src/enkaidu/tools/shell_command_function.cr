@@ -27,6 +27,11 @@ module Enkaidu
     SETTING_NETWORK_ALLOWED_COMMANDS = "network_allowed_commands"
     SETTING_SKIP_CONFIRM             = "skip_confirm_with_cordon"
     SETTING_EXECUTE_THROUGH_SHELL    = "execute_through_shell"
+    SETTING_TIMEOUT_SECONDS          = "timeout_seconds"
+    SETTING_COMMAND_TIMEOUTS         = "command_timeouts"
+
+    DEFAULT_TIMEOUT_SECONDS = 3600
+    MAX_TIMEOUT_SECONDS     = 3600
 
     # The `PermissionError` class is raised when user permission is required and denied for executing a command.
     class PermissionError < Exception; end
@@ -98,7 +103,7 @@ module Enkaidu
 
     # Returns CordonHow for how commands should run cordoned off
     def run_with_cordon : CordonHow
-      config = runtime.options.config
+      config = context.config
       case config.cordon!.mode
       when ProfileConfig::Cordon::Mode::COMMANDS
         # In Command mode, though, use readonly? flag to decide
@@ -121,7 +126,7 @@ module Enkaidu
       when String        then [value]
       else
         if env_fallback && (from_env = ENV[env_fallback]?.try(&.split(" ")))
-          runtime.renderer.warning_with("Env var `#{env_fallback}` for #{TOOL_NAME} is deprecated. Use tool settings property `#{name}` instead.")
+          context.renderer.warning_with("Env var `#{env_fallback}` for #{TOOL_NAME} is deprecated. Use tool settings property `#{name}` instead.")
           from_env
         else
           [] of String
@@ -137,6 +142,54 @@ module Enkaidu
     # Returns true if "execute_through_shell" is true.
     def execute_through_shell? : Bool
       settings.try(&.[SETTING_EXECUTE_THROUGH_SHELL]?) == true
+    end
+
+    # Returns the default timeout for shell commands, clamped to MAX_TIMEOUT_SECONDS.
+    def default_timeout : Time::Span
+      seconds = case raw = settings.try(&.[SETTING_TIMEOUT_SECONDS]?)
+                when Int64, Int32 then raw.to_f64
+                when Float64      then raw
+                else                   DEFAULT_TIMEOUT_SECONDS.to_f64
+                end
+      seconds = seconds.clamp(1.0, MAX_TIMEOUT_SECONDS.to_f64)
+      seconds.seconds
+    end
+
+    # Returns a map of command prefixes to timeout in seconds (nil/0 means no timeout).
+    def command_timeouts : Hash(String, Time::Span?)
+      result = {} of String => Time::Span?
+      if raw = settings.try(&.[SETTING_COMMAND_TIMEOUTS]?)
+        if raw.is_a?(Hash)
+          raw.each do |prefix, val|
+            seconds = case val
+                      when Int64, Int32 then val.to_f64
+                      when Float64      then val
+                      end
+            result[prefix.to_s] = (seconds && seconds > 0) ? seconds.seconds : nil
+          end
+        end
+      end
+      result
+    end
+
+    # Resolves the timeout for a given command, checking command_timeouts by longest matching prefix
+    # before falling back to default_timeout.
+    def timeout_for(cmd : String) : Time::Span?
+      best_prefix : String? = nil
+      best_timeout : Time::Span? = nil
+      matched = false
+
+      command_timeouts.each do |prefix, timeout|
+        if cmd == prefix || cmd.starts_with?("#{prefix} ")
+          if best_prefix.nil? || prefix.size > best_prefix.size
+            best_prefix = prefix
+            best_timeout = timeout
+            matched = true
+          end
+        end
+      end
+
+      matched ? best_timeout : default_timeout
     end
 
     name TOOL_NAME
@@ -199,13 +252,14 @@ module Enkaidu
         command = command.strip
         return error_response("The required 'command' was empty.") if command.empty?
 
+        readonly = func.context.config.session.try(&.readonly?) || false
         save_stdout_path = nil
         save_stderr_path = nil
         if (save_path = args[PARAM_SAVE_PATH]?.try(&.as_s?)) && !save_path.strip.empty?
           begin
             overwrite = args[PARAM_OVERWRITE]?.try(&.as_bool?) || false
-            save_stdout_path = confirm_save_path("#{save_path}_stdout.txt", overwrite)
-            save_stderr_path = confirm_save_path("#{save_path}_stderr.txt", overwrite)
+            save_stdout_path = confirm_save_path("#{save_path}_stdout.txt", overwrite, readonly: readonly)
+            save_stderr_path = confirm_save_path("#{save_path}_stderr.txt", overwrite, readonly: readonly)
           rescue ex
             return error_response(ex.to_s)
           end
@@ -254,7 +308,7 @@ module Enkaidu
 
       def network_access_allowed?(cmd)
         func.network_allowed_commands.any? do |allowed|
-          cmd.starts_with?(allowed)
+          cmd == allowed || cmd.starts_with?("#{allowed} ")
         end
       end
 
@@ -289,20 +343,24 @@ module Enkaidu
           end
           policy.working_dir = Dir.current
         end
-        if runtime_policy = func.runtime.cordon_policy
+        if runtime_policy = func.context.cordon_policy
           cmd_policy = cmd_policy.merge(runtime_policy)
           # Allow network access IF cordon policy allows networking AND cmd matches the network allowed list
           cmd_policy.allow_network = runtime_policy.allow_network? && network_access_allowed?(cmd)
         end
 
+        timeout = func.timeout_for(cmd)
+
         # Check
-        result = if func.execute_through_shell?
-                   Cordon.run([cmd], cmd_policy, shell: true)
-                 else
-                   argv = Process.parse_arguments(cmd)
-                   Cordon.run(argv, cmd_policy)
-                 end
-        {exit_code: result.exit_code, stdout: result.stdout, stderr: result.stderr}
+        result = func.context.with_progress("Running") do
+          if func.execute_through_shell?
+            Cordon.run([cmd], cmd_policy, shell: true, timeout: timeout)
+          else
+            argv = Process.parse_arguments(cmd)
+            Cordon.run(argv, cmd_policy, timeout: timeout)
+          end
+        end
+        {exit_code: result.exit_code, stdout: result.stdout, stderr: result.stderr, timed_out_after: result.timed_out? ? timeout : nil}
       end
 
       def check_safety(command)
@@ -340,7 +398,7 @@ module Enkaidu
         banner = if func.run_with_cordon.none?
                    {
                      safe:    false,
-                     message: "UNSAFE command execution, cordon not enabled!",
+                     message: "UNSAFE command execution, cordon not enabled! Command timeouts are not supported without cordon.",
                    }
                  else
                    {
@@ -349,7 +407,7 @@ module Enkaidu
                    }
                  end
 
-        func.runtime.renderer.user_confirm_security_question?(
+        func.context.renderer.ask_confirmation?(
           description: "The agent's AI model wants to run the following system command#{has_restricted || ""}",
           subject: command,
           banner: banner
@@ -363,6 +421,9 @@ module Enkaidu
         if stdout_path && stderr_path
           # Try and save and return paths on success
           begin
+            if func.context.config.session.try(&.readonly?)
+              func.context.renderer.warning_with("In readonly mode, still writing to `tmp/` folder: #{stdout_path}, #{stderr_path}")
+            end
             mkdir_and_write_file(stdout_path, result[:stdout])
             mkdir_and_write_file(stderr_path, result[:stderr])
             return {RESPONSE_COMMAND => command,
@@ -375,7 +436,7 @@ module Enkaidu
           rescue ex
             # If writing failes then warn user and proceed to return content (truncated if needed)
             # with a message explaining
-            func.runtime.renderer.warning_with("Unable to save as file, ignoring: #{ex}")
+            func.context.renderer.warning_with("Unable to save as file, ignoring: #{ex}")
             save_as_error = ex
           end
         end
@@ -385,6 +446,14 @@ module Enkaidu
         serr = result[:stderr][0, MAX_STDERR]
         trunc_sout = sout.size < result[:stdout].size
         trunc_serr = serr.size < result[:stderr].size
+        message = if timed_out_after = result[:timed_out_after]?
+                    "Command timed out after #{timed_out_after.total_seconds}s and was killed."
+                  elsif save_as_error
+                    "Unable to save as files, sorry: #{save_as_error}"
+                  else
+                    "OK"
+                  end
+
         {
           RESPONSE_COMMAND => command,
           RESPONSE_OUTPUT  => {
@@ -398,7 +467,7 @@ module Enkaidu
               truncated: trunc_serr,
             },
           },
-          RESPONSE_MESSAGE => save_as_error ? "Unable to save as files, sorry: #{save_as_error}" : "OK",
+          RESPONSE_MESSAGE => message,
         }.to_json
       end
 

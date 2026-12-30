@@ -1,5 +1,6 @@
 require "../llm"
 require "../enkaidu/session_renderer"
+require "../enkaidu/tools/tool_context"
 require "./param_names"
 
 module Tools
@@ -11,6 +12,18 @@ module Tools
 
     # Use the `renderer` for sending output
     getter renderer : Enkaidu::SessionRenderer
+
+    # Optional Enkaidu tool context for accessing session capabilities (e.g. progress)
+    property context : Enkaidu::ToolContext? = nil
+
+    # Run a block with a progress indicator if a `ToolContext` is attached.
+    def with_progress(label : String, &)
+      if ctx = @context
+        ctx.with_progress(label) { |progress| yield progress }
+      else
+        yield nil
+      end
+    end
 
     # Create an built-in function instance with a `renderer` and optional `settings`.
     def initialize(@renderer, settings = nil)

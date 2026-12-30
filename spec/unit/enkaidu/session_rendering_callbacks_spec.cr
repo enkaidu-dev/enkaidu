@@ -42,26 +42,26 @@ Spectator.describe "Enkaidu::Session renderer callbacks smoke test" do
   end
 
   describe "user interaction callbacks" do
-    it "user_permission_question returns a Permission" do
-      result = renderer.user_permission_question("desc", "subject")
+    it "ask_permission returns a Permission" do
+      result = renderer.ask_permission("desc", "subject")
       expect(result).to be_a(Enkaidu::SessionRenderer::Permission)
       expect(result.approved?).to be_false
       expect(result.remember?).to be_false
     end
 
-    it "user_permission_question accepts array subject and optional params" do
+    it "ask_permission accepts array subject and optional params" do
       banner = Enkaidu::SessionRenderer::Banner.new(true, "safe")
-      result = renderer.user_permission_question("desc", ["a", "b"], "caution", banner)
+      result = renderer.ask_permission("desc", ["a", "b"], "caution", banner)
       expect(result).to be_a(Enkaidu::SessionRenderer::Permission)
     end
 
-    it "user_confirm_security_question? returns true" do
-      result = renderer.user_confirm_security_question?("desc", "subject")
+    it "ask_confirmation? returns true" do
+      result = renderer.ask_confirmation?("desc", "subject")
       expect(result).to be_true
     end
 
-    it "user_confirm_security_question? accepts optional banner" do
-      result = renderer.user_confirm_security_question?("desc", "subject", {safe: true, message: "banner"})
+    it "ask_confirmation? accepts optional banner" do
+      result = renderer.ask_confirmation?("desc", "subject", {safe: true, message: "banner"})
       expect(result).to be_true
     end
   end

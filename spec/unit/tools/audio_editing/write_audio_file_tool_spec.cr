@@ -7,7 +7,7 @@ Spectator.describe Tools::AudioEditing::WriteAudioFileTool do
   include AudioToolSpecFixtures
 
   let(:temp_dir) { "spec/tmp_write_audio_test" }
-  let(:runner)   { Tools::AudioEditing::WriteAudioFileTool::Runner.new }
+  let(:runner) { Tools::AudioEditing::WriteAudioFileTool::Runner.new }
 
   let(:wav_data) { Base64.strict_encode(wav_bytes) }
 

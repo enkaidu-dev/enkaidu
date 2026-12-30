@@ -85,12 +85,16 @@ module Enkaidu
         verify_required_options
         check_cordon_availability
 
+        # Disable quiet mode if webui
+        @quiet = false if webui?
+
+        if quiet?
+          @console = Console::QuietRenderer.new
+        end
+
         if console_styles = config.console.try(&.style_sheet)
           @console.style_sheet = console_styles
         end
-
-        # Disable quiet mode if webui
-        @quiet = false if webui?
       end
 
       def renderer : SessionRenderer

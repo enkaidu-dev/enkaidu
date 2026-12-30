@@ -19,9 +19,9 @@ Spectator.describe Tools::TextEditing::ReadTextFileTool do
 
     it "returns the file content as a string" do
       args = {
-        "path"            => file_path,
+        "path"         => file_path,
         "line_numbers" => false,
-        "line_range"           => [1, -1],
+        "line_range"   => [1, -1],
       }
       result_json = runner.execute(JSON.parse(args.to_json))
       result = JSON.parse(result_json).as_h
@@ -37,9 +37,9 @@ Spectator.describe Tools::TextEditing::ReadTextFileTool do
 
     it "includes line numbers in output when requested" do
       args = {
-        "path"            => file_path,
+        "path"         => file_path,
         "line_numbers" => true,
-        "line_range"           => [1, -1],
+        "line_range"   => [1, -1],
       }
       result_json = runner.execute(JSON.parse(args.to_json))
       result = JSON.parse(result_json).as_h
@@ -59,9 +59,9 @@ Spectator.describe Tools::TextEditing::ReadTextFileTool do
 
     it "returns only the specified lines" do
       args = {
-        "path"            => file_path,
+        "path"         => file_path,
         "line_numbers" => false,
-        "line_range"           => [2, 3],
+        "line_range"   => [2, 3],
       }
       result_json = runner.execute(JSON.parse(args.to_json))
       result = JSON.parse(result_json).as_h
@@ -77,9 +77,9 @@ Spectator.describe Tools::TextEditing::ReadTextFileTool do
 
     it "includes line numbers for the specified range" do
       args = {
-        "path"            => file_path,
+        "path"         => file_path,
         "line_numbers" => true,
-        "line_range"           => [2, 4],
+        "line_range"   => [2, 4],
       }
       result_json = runner.execute(JSON.parse(args.to_json))
       result = JSON.parse(result_json).as_h
@@ -100,9 +100,9 @@ Spectator.describe Tools::TextEditing::ReadTextFileTool do
 
     it "returns the last 3 lines with [-3, -1]" do
       args = {
-        "path"            => file_path,
+        "path"         => file_path,
         "line_numbers" => false,
-        "line_range"           => [-3, -1],
+        "line_range"   => [-3, -1],
       }
       result_json = runner.execute(JSON.parse(args.to_json))
       result = JSON.parse(result_json).as_h
@@ -113,9 +113,9 @@ Spectator.describe Tools::TextEditing::ReadTextFileTool do
 
     it "includes absolute line numbers with a negative start" do
       args = {
-        "path"            => file_path,
+        "path"         => file_path,
         "line_numbers" => true,
-        "line_range"           => [-2, -1],
+        "line_range"   => [-2, -1],
       }
       result_json = runner.execute(JSON.parse(args.to_json))
       result = JSON.parse(result_json).as_h
@@ -129,9 +129,9 @@ Spectator.describe Tools::TextEditing::ReadTextFileTool do
 
     it "clamps to the entire file when N exceeds the line count" do
       args = {
-        "path"            => file_path,
+        "path"         => file_path,
         "line_numbers" => false,
-        "line_range"           => [-10, -1],
+        "line_range"   => [-10, -1],
       }
       result_json = runner.execute(JSON.parse(args.to_json))
       result = JSON.parse(result_json).as_h
@@ -148,9 +148,9 @@ Spectator.describe Tools::TextEditing::ReadTextFileTool do
     it "returns an error when the file is larger than the configured limit" do
       runner.max_count_file_size = 50
       args = {
-        "path"            => file_path,
+        "path"         => file_path,
         "line_numbers" => false,
-        "line_range"           => [-2, -1],
+        "line_range"   => [-2, -1],
       }
       result_json = runner.execute(JSON.parse(args.to_json))
       result = JSON.parse(result_json).as_h
@@ -166,9 +166,9 @@ Spectator.describe Tools::TextEditing::ReadTextFileTool do
 
     it "returns lines 2 through 4 with [2, -2]" do
       args = {
-        "path"            => file_path,
+        "path"         => file_path,
         "line_numbers" => false,
-        "line_range"           => [2, -2],
+        "line_range"   => [2, -2],
       }
       result_json = runner.execute(JSON.parse(args.to_json))
       result = JSON.parse(result_json).as_h
@@ -184,9 +184,9 @@ Spectator.describe Tools::TextEditing::ReadTextFileTool do
 
     it "returns empty content when start is after end" do
       args = {
-        "path"            => file_path,
+        "path"         => file_path,
         "line_numbers" => false,
-        "line_range"           => [-1, 1],
+        "line_range"   => [-1, 1],
       }
       result_json = runner.execute(JSON.parse(args.to_json))
       result = JSON.parse(result_json).as_h
@@ -201,7 +201,7 @@ Spectator.describe Tools::TextEditing::ReadTextFileTool do
     it "returns an error" do
       args = {
         "line_numbers" => false,
-        "line_range"           => [1, -1],
+        "line_range"   => [1, -1],
       }
       result_json = runner.execute(JSON.parse(args.to_json))
       result = JSON.parse(result_json).as_h
@@ -214,9 +214,9 @@ Spectator.describe Tools::TextEditing::ReadTextFileTool do
   context "fails when the specified file does not exist" do
     it "returns an error" do
       args = {
-        "path"            => "nonexistent.txt",
+        "path"         => "nonexistent.txt",
         "line_numbers" => false,
-        "line_range"           => [1, -1],
+        "line_range"   => [1, -1],
       }
       result_json = runner.execute(JSON.parse(args.to_json))
       result = JSON.parse(result_json).as_h
@@ -231,9 +231,9 @@ Spectator.describe Tools::TextEditing::ReadTextFileTool do
 
     it "returns an error" do
       args = {
-        "path"            => outside_path,
+        "path"         => outside_path,
         "line_numbers" => false,
-        "line_range"           => [1, -1],
+        "line_range"   => [1, -1],
       }
       result_json = runner.execute(JSON.parse(args.to_json))
       result = JSON.parse(result_json).as_h
@@ -249,9 +249,9 @@ Spectator.describe Tools::TextEditing::ReadTextFileTool do
 
     it "returns an error" do
       args = {
-        "path"            => file_path,
+        "path"         => file_path,
         "line_numbers" => false,
-        "line_range"           => "invalid", # not an array
+        "line_range"   => "invalid", # not an array
       }
       result_json = runner.execute(JSON.parse(args.to_json))
       result = JSON.parse(result_json).as_h
@@ -267,9 +267,9 @@ Spectator.describe Tools::TextEditing::ReadTextFileTool do
 
     it "returns an error" do
       args = {
-        "path"            => file_path,
+        "path"         => file_path,
         "line_numbers" => false,
-        "line_range"           => [1, "two"],
+        "line_range"   => [1, "two"],
       }
       result_json = runner.execute(JSON.parse(args.to_json))
       result = JSON.parse(result_json).as_h

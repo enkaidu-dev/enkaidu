@@ -12,7 +12,8 @@ module Enkaidu
 
     getter? running
 
-    def initialize(@label : String, @lines = 0, @io : IO = STDERR)
+    def initialize(@label : String, @lines = 0, @io : IO = STDERR,
+                   @interrupt_handler : InterruptHandler? = nil)
       @stop = Channel(Nil).new
       @drained = Channel(Nil).new
       @running = false
@@ -52,7 +53,8 @@ module Enkaidu
     private def draw(frame : String, elapsed : Time::Span) : Nil
       return if elapsed.total_seconds.to_i.zero?
 
-      line = "#{frame} #{@label}#{" (#{lines} lines)" if lines.positive?}… #{elapsed.total_seconds.to_i}s"
+      active_label = @interrupt_handler.try(&.interrupted?) ? "Cancelling" : @label
+      line = "#{frame} #{active_label}#{" (#{lines} lines)" if lines.positive?}… #{elapsed.total_seconds.to_i}s"
       @io.print("\r#{line}".colorize.light_gray)
       @io.flush
       @width = line.size

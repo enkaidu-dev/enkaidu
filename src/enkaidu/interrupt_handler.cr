@@ -19,7 +19,7 @@ module Enkaidu
 
     # Signal the start of a turn in session processing.
     def begin_turn : Nil
-      interrupted_flag.set(false)
+      interrupted_flag.set(false) if depth_counter.get == 0
       depth_counter.add(1)
     end
 
@@ -67,9 +67,9 @@ module Enkaidu
     end
 
     # Checks if an interrupt was requested and raises `UserInterruptError` if so.
+    # The interrupted flag remains set until the outermost turn completes (`end_turn` at depth 0).
     def check! : Nil
       if interrupted?
-        interrupted_flag.set(false)
         raise UserInterruptError.new(DEFAULT_INTERRUPT_MSG)
       end
     end

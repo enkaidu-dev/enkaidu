@@ -7,14 +7,14 @@ Spectator.describe LLM::Chat do
   describe "#interrupt_and_rollback" do
     it "rolls back history to before the current user turn" do
       chat = build_ollama_chat(LLM::ProtocolKind::ChatCompletions)
-      
+
       # Turn 1: Completed
       chat.append_message(LLM::Message::MultiContent.new("First question"))
       chat.append_message(LLM::Message::Response.new("First answer", reasoning: nil))
-      
+
       # Turn 2: Interrupted mid-turn (prompt added, response missing)
       chat.append_message(LLM::Message::MultiContent.new("Second question"))
-      
+
       success = chat.interrupt_and_rollback
       expect(success).to be_true
 
@@ -39,16 +39,16 @@ Spectator.describe LLM::Chat do
   describe "#interrupt_and_cleanup" do
     it "synthesizes missing tool calls and appends final assistant response" do
       chat = build_ollama_chat(LLM::ProtocolKind::ChatCompletions)
-      
+
       chat.append_message(LLM::Message::MultiContent.new("Run tools"))
-      
+
       # Assistant requested 2 tool calls
       tool_calls_json = [
         JSON.parse({"id" => "call_1", "function" => {"name" => "tool_a", "arguments" => "{}"}}.to_json),
         JSON.parse({"id" => "call_2", "function" => {"name" => "tool_b", "arguments" => "{}"}}.to_json),
       ]
       chat.append_message(LLM::Message::Response.new("I will call two tools", reasoning: nil, tool_calls: tool_calls_json))
-      
+
       # Only tool_1 finished before interrupt
       chat.append_message(LLM::Message::ToolCall.new("call_1", "tool_a", "Tool 1 result"))
 

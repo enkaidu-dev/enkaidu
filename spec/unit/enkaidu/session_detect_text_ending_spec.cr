@@ -99,7 +99,7 @@ Spectator.describe "Enkaidu::Session detect_text_ending" do
         session = build_session(renderer, streaming: true)
         content = JSON.parse({
           "name"      => "echo",
-          "arguments" => %({\"text\":\"hi\"}),
+          "arguments" => %({"text":"hi"}),
         }.to_json)
         prev_event = {type: LLM::Event::CallingTool, content: content}
         session.detect_text_ending_public(nil, prev_event)

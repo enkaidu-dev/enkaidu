@@ -37,7 +37,7 @@ module Enkaidu
 
         keys = convert_json_array(json_keys)
 
-        global_state = func.runtime.session_manager.global_state
+        global_state = func.context.global_state
         key_values = {} of String => String?
         keys.each do |key|
           key_values[key] = global_state.get?(namespace, key)

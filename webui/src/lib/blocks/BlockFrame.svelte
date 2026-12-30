@@ -94,8 +94,7 @@
      {#if !failed}
        <button
         type="button"
-        class="action-chip"
-        class:active={view === "diagram"}
+        class={['action-chip', view === "diagram" && 'active']}
         aria-pressed={view === "diagram"}
         onclick={() => (view = "diagram")}
        >
@@ -104,8 +103,7 @@
      {/if}
      <button
       type="button"
-      class="action-chip"
-      class:active={view === "code"}
+      class={['action-chip', view === "code" && 'active']}
       aria-pressed={view === "code"}
       onclick={() => (view = "code")}
      >

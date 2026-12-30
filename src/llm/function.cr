@@ -83,7 +83,9 @@ module LLM
     end
 
     # Define a settings Hash with fixed value types for use with functions
-    class Settings < Hash(String, String | Int64 | Bool | Array(String) | Array(Int64)); end
+    class NestedSettings < Hash(String, String | Int64 | Float64 | Bool?); end
+
+    class Settings < Hash(String, String | Int64 | Bool | Array(String) | Array(Int64) | NestedSettings); end
 
     abstract def name : String
     abstract def description : String

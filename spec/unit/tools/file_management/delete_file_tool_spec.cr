@@ -5,7 +5,7 @@ Spectator.describe Tools::FileManagement::DeleteFileTool do
   include FileToolSpecHelpers
 
   let(:temp_dir) { "spec/tmp_delete_test" }
-  let(:runner)   { Tools::FileManagement::DeleteFileTool::Runner.new }
+  let(:runner) { Tools::FileManagement::DeleteFileTool::Runner.new }
 
   before { Dir.mkdir_p(temp_dir) }
   after do
@@ -23,7 +23,7 @@ Spectator.describe Tools::FileManagement::DeleteFileTool do
   # -------------------------------------------------
 
   context "deletes a file within a sub-directory" do
-    let(:sub_dir)   { File.join(temp_dir, "sub") }
+    let(:sub_dir) { File.join(temp_dir, "sub") }
     let(:file_path) { File.join(sub_dir, "victim.txt") }
 
     before do

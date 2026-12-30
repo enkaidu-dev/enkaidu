@@ -55,9 +55,10 @@ module Tools::Web
         user_agent = args[PARAM_USER_AGENT]?.try(&.as_s?) || USER_AGENT
         save_as_file = args[PARAM_SAVE_PATH]?.try(&.as_s?)
 
+        readonly = func.context.try(&.config.session.try(&.readonly?)) || false
         save_path = begin
           overwrite = args[PARAM_OVERWRITE]?.try(&.as_bool?) || false
-          confirm_save_path(save_as_file, overwrite)
+          confirm_save_path(save_as_file, overwrite, readonly: readonly)
         rescue ex
           return error_response(ex.to_s)
         end
@@ -89,6 +90,9 @@ module Tools::Web
 
       # Ensure directory-sub-tree for file exists
       private def write_to_file(save_path : String, &)
+        if func.context.try(&.config.session.try(&.readonly?))
+          func.context.try(&.renderer.warning_with("In readonly mode, still writing to `tmp/` folder: #{save_path}"))
+        end
         parent = Path.new(save_path).parent
         Dir.mkdir_p(parent) unless Dir.exists?(parent)
         File.open(save_path, "w") do |file|

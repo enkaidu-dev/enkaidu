@@ -51,8 +51,7 @@
       {#each files as path (path)}
         <button
           type="button"
-          class="file-chip"
-          class:active={active_file === path}
+          class={['file-chip', active_file === path && 'active']}
           title={path}
           aria-label={path}
           onclick={() => on_open_file?.(path)}

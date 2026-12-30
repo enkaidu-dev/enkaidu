@@ -45,7 +45,7 @@
     "query_image_url",
   ]);
 
-  const scrollToBottom = (node: HTMLElement, _list: Event[]) => {
+  const scrollToBottom = (node: HTMLElement) => {
     // `stuck` tracks whether the user is "pinned to the bottom."
     // Starts true (a fresh session starts at the bottom). Only a
     // user-initiated scroll away from the bottom breaks the pin;
@@ -89,14 +89,16 @@
     };
 
     node.addEventListener("scroll", handleScroll, { passive: true });
-    maybeScroll();
 
-    return {
-      update: maybeScroll,
-      destroy: () => {
-        cancelAnimationFrame(rafId);
-        node.removeEventListener("scroll", handleScroll);
-      },
+    $effect(() => {
+      // Track `entries` changes so we scroll when new entries arrive.
+      void entries.length;
+      maybeScroll();
+    });
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      node.removeEventListener("scroll", handleScroll);
     };
   };
 
@@ -260,7 +262,7 @@
 </script>
 
 <div
-  use:scrollToBottom={entries}
+  {@attach scrollToBottom}
   class="mb-auto flex-1 min-h-0 overflow-scroll"
 >
   <div class="space-y-6 flex flex-col w-full max-w-3xl p-3 mx-auto">

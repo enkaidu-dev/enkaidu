@@ -2,7 +2,7 @@ require "colorize"
 
 require "../../sucre/mcp_types"
 require "../../llm"
-require "../../mcpc"
+require "mcpc"
 
 module Enkaidu
   # Defines a prompt from an MCP server
@@ -10,41 +10,59 @@ module Enkaidu
     # Accessible to the function's Runner
 
     @[JSON::Field(ignore: true)]
-    protected getter mcpc : MCPC::HttpConnection
+    protected getter mcpc : McpConnection
     @[JSON::Field(ignore: true)]
     protected getter cli : Session
 
     delegate origin, to: @mcpc
 
-    # Initialize with the JSON representation of the tool return by MCP "prompts/list", and the
-    # MCPC connection to use to make the tool call
-    def initialize(prompt_def : JSON::Any, @mcpc, @cli)
-      @arguments = nil
-      @name = prompt_def["name"].as_s
-      if tmp = prompt_def["title"]?
-        @title = tmp.as_s
-      end
-      @description = prompt_def["description"]?.try(&.as_s) || title || name
-      if args = prompt_def["arguments"]?
-        @arguments = extract_arguments(args.as_a)
-      end
+    # Initialize with the MCPC::Prompt returned by MCP "prompts/list", and the
+    # McpConnection to use to make the prompt call
+    def initialize(prompt_def : MCPC::Prompt, @mcpc, @cli)
+      @name = prompt_def.name
+      @title = prompt_def.title
+      @description = prompt_def.description || title || name
+      @arguments = prompt_def.arguments.try { |args| extract_arguments(args) }
     end
 
-    private def extract_arguments(arg_defs : Array(JSON::Any))
-      prompt_args = [] of MCP::Prompt::Argument
-      arg_defs.each do |arg_def|
-        prompt_args << MCP::Prompt::Argument.new(
-          name: arg_def["name"].as_s,
-          title: arg_def["title"]?.try(&.as_s),
-          description: arg_def["description"]?.try(&.as_s),
-          required: arg_def["required"]?.try(&.as_bool?) || false
+    private def extract_arguments(arg_defs : Array(MCPC::PromptArgument))
+      arg_defs.map do |arg_def|
+        MCP::Prompt::Argument.new(
+          name: arg_def.name,
+          title: arg_def.title,
+          description: arg_def.description,
+          required: arg_def.required? || false
         )
       end
-      prompt_args
     end
 
     def render(args : Hash(String, String))
-      mcpc.get_prompt(name, args)
+      result = mcpc.get_prompt(name, args)
+      json_str = JSON.build do |json|
+        json.object do
+          if desc = result.description
+            json.field "description", desc
+          end
+          json.field "messages" do
+            json.array do
+              result.messages.each do |msg|
+                json.object do
+                  json.field "role", msg.role
+                  json.field "content" do
+                    case c = msg.content
+                    when MCPC::UnknownContent
+                      c.raw.to_json(json)
+                    when MCPC::TextContent, MCPC::ImageContent, MCPC::AudioContent, MCPC::ResourceLink, MCPC::EmbeddedResource
+                      c.to_json(json)
+                    end
+                  end
+                end
+              end
+            end
+          end
+        end
+      end
+      MCP::PromptResult.import(JSON.parse(json_str)["messages"])
     end
   end
 end

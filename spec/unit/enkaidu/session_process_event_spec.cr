@@ -42,7 +42,7 @@ class ProcessEventProbeRenderer < EnkaiduWiretapTestRenderer
   def llm_error(err, message : String? = nil) : Nil
     event = case err
             when LLM::ChatEvent then err
-            else {type: LLM::Event::Done, content: JSON::Any.new(nil)}
+            else                     {type: LLM::Event::Done, content: JSON::Any.new(nil)}
             end
     @llm_error_calls << LlmErrorCall.new(event, message)
   end
@@ -68,6 +68,7 @@ class StreamingMockChat < MockChat
     @streaming = true
   end
 end
+
 Spectator.describe "Enkaidu::Session process_event" do
   include EnkaiduSessionWiretapHelpers
 

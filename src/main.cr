@@ -28,7 +28,6 @@ module Enkaidu
 
     def run
       opts = CLI::Options.new(console)
-      console.quiet = opts.quiet?
 
       if opts.webui?
         WUI::Main.new(opts).run

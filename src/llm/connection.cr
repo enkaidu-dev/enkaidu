@@ -19,6 +19,7 @@ module LLM
   # for chat connection implementations.
   abstract class Connection
     protected property model : String? = nil
+    property tls_cert_file : String? = nil
 
     # Keep client exclusive to avoid concurrent calls to same client
     @sync : Sync::Exclusive(HTTP::Client)?
@@ -26,7 +27,12 @@ module LLM
     def initialize; end
 
     private def connect
-      Sync::Exclusive.new(HTTP::Client.new(URI.parse(url)))
+      tls = if cert_file = tls_cert_file
+              ctx = OpenSSL::SSL::Context::Client.new
+              ctx.ca_certificates = cert_file
+              ctx
+            end
+      Sync::Exclusive.new(HTTP::Client.new(URI.parse(url), tls: tls))
     end
 
     private def sync

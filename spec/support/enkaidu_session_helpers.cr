@@ -169,6 +169,15 @@ module EnkaiduSessionWiretapHelpers
 
   ENKAIDU_SCHEMA_TOOL_PROMPT = "Please echo the word hello using the echo tool. Do not answer in plain text."
 
+  # Prefix of environment-level skills directory scan failures rendered via
+  # `warning_with`. Specs asserting on unrelated warnings filter these out
+  # with `non_skill_scan_warnings` rather than weakening their assertions.
+  SKILL_SCAN_WARNING_PREFIX = "Failed to scan skills directory"
+
+  def non_skill_scan_warnings(warnings : Array(String)) : Array(String)
+    warnings.reject { |w| w.starts_with?(SKILL_SCAN_WARNING_PREFIX) }
+  end
+
   def enkaidu_schema_tool_request_bodies(transcript_name : String) : Array(JSON::Any)
     Wiretap::Transcript.load_or_create(transcript_name, :once).interactions.map do |interaction|
       JSON.parse(interaction.request.body.not_nil!)
