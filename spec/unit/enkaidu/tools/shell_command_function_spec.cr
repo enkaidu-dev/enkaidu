@@ -11,6 +11,10 @@ class ShellCommandTestFunction < Enkaidu::ShellCommandFunction
     ["test-command"]
   end
 
+  def network_allowed_commands : Array(String)
+    ["make", "git fetch"]
+  end
+
   def run_with_cordon : CordonHow
     CordonHow::None
   end
@@ -125,6 +129,29 @@ Spectator.describe Enkaidu::ShellCommandFunction do
           File.delete?(stdout_path)
           File.delete?(stderr_path)
         end
+      end
+    end
+  end
+
+  describe "#network_access_allowed?" do
+    it "matches exact command or prefix followed by a space, not partial words" do
+      with_ollama_envs do
+        renderer = EnkaiduWiretapTestRenderer.new
+        options = EnkaiduWiretapTestOptions.new(renderer, "ollama")
+        runtime = Enkaidu::Runtime.new(options, renderer)
+        tool_context = Enkaidu::ToolContext.new(
+          renderer: renderer,
+          config: options.config,
+          session_manager: runtime.session_manager,
+          cordon_policy: runtime.cordon_policy,
+        )
+        runner = ShellCommandTestRunner.new(ShellCommandTestFunction.new(tool_context))
+
+        expect(runner.network_access_allowed?("make")).to be_true
+        expect(runner.network_access_allowed?("make test")).to be_true
+        expect(runner.network_access_allowed?("git fetch origin")).to be_true
+        expect(runner.network_access_allowed?("makedir foo")).to be_false
+        expect(runner.network_access_allowed?("git status")).to be_false
       end
     end
   end

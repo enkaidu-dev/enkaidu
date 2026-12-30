@@ -255,7 +255,7 @@ module Enkaidu
 
       def network_access_allowed?(cmd)
         func.network_allowed_commands.any? do |allowed|
-          cmd.starts_with?(allowed)
+          cmd == allowed || cmd.starts_with?("#{allowed} ")
         end
       end
 
