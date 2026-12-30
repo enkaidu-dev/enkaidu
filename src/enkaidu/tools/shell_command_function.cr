@@ -27,6 +27,11 @@ module Enkaidu
     SETTING_NETWORK_ALLOWED_COMMANDS = "network_allowed_commands"
     SETTING_SKIP_CONFIRM             = "skip_confirm_with_cordon"
     SETTING_EXECUTE_THROUGH_SHELL    = "execute_through_shell"
+    SETTING_TIMEOUT_SECONDS          = "timeout_seconds"
+    SETTING_COMMAND_TIMEOUTS         = "command_timeouts"
+
+    DEFAULT_TIMEOUT_SECONDS = 3600
+    MAX_TIMEOUT_SECONDS     = 3600
 
     # The `PermissionError` class is raised when user permission is required and denied for executing a command.
     class PermissionError < Exception; end
@@ -137,6 +142,55 @@ module Enkaidu
     # Returns true if "execute_through_shell" is true.
     def execute_through_shell? : Bool
       settings.try(&.[SETTING_EXECUTE_THROUGH_SHELL]?) == true
+    end
+
+    # Returns the default timeout for shell commands, clamped to MAX_TIMEOUT_SECONDS.
+    def default_timeout : Time::Span
+      seconds = case raw = settings.try(&.[SETTING_TIMEOUT_SECONDS]?)
+                when Int64, Int32 then raw.to_f64
+                when Float64      then raw
+                else                   DEFAULT_TIMEOUT_SECONDS.to_f64
+                end
+      seconds = seconds.clamp(1.0, MAX_TIMEOUT_SECONDS.to_f64)
+      seconds.seconds
+    end
+
+    # Returns a map of command prefixes to timeout in seconds (nil/0 means no timeout).
+    def command_timeouts : Hash(String, Time::Span?)
+      result = {} of String => Time::Span?
+      if raw = settings.try(&.[SETTING_COMMAND_TIMEOUTS]?)
+        if raw.is_a?(Hash)
+          raw.each do |prefix, val|
+            seconds = case val
+                      when Int64, Int32 then val.to_f64
+                      when Float64      then val
+                      else                   nil
+                      end
+            result[prefix.to_s] = (seconds && seconds > 0) ? seconds.seconds : nil
+          end
+        end
+      end
+      result
+    end
+
+    # Resolves the timeout for a given command, checking command_timeouts by longest matching prefix
+    # before falling back to default_timeout.
+    def timeout_for(cmd : String) : Time::Span?
+      best_prefix : String? = nil
+      best_timeout : Time::Span? = nil
+      matched = false
+
+      command_timeouts.each do |prefix, timeout|
+        if cmd == prefix || cmd.starts_with?("#{prefix} ")
+          if best_prefix.nil? || prefix.size > best_prefix.size
+            best_prefix = prefix
+            best_timeout = timeout
+            matched = true
+          end
+        end
+      end
+
+      matched ? best_timeout : default_timeout
     end
 
     name TOOL_NAME
@@ -296,16 +350,18 @@ module Enkaidu
           cmd_policy.allow_network = runtime_policy.allow_network? && network_access_allowed?(cmd)
         end
 
+        timeout = func.timeout_for(cmd)
+
         # Check
         result = func.context.with_progress("Running") do
           if func.execute_through_shell?
-            Cordon.run([cmd], cmd_policy, shell: true)
+            Cordon.run([cmd], cmd_policy, shell: true, timeout: timeout)
           else
             argv = Process.parse_arguments(cmd)
-            Cordon.run(argv, cmd_policy)
+            Cordon.run(argv, cmd_policy, timeout: timeout)
           end
         end
-        {exit_code: result.exit_code, stdout: result.stdout, stderr: result.stderr}
+        {exit_code: result.exit_code, stdout: result.stdout, stderr: result.stderr, timed_out_after: result.timed_out? ? timeout : nil}
       end
 
       def check_safety(command)
@@ -343,7 +399,7 @@ module Enkaidu
         banner = if func.run_with_cordon.none?
                    {
                      safe:    false,
-                     message: "UNSAFE command execution, cordon not enabled!",
+                     message: "UNSAFE command execution, cordon not enabled! Command timeouts are not supported without cordon.",
                    }
                  else
                    {
@@ -391,6 +447,14 @@ module Enkaidu
         serr = result[:stderr][0, MAX_STDERR]
         trunc_sout = sout.size < result[:stdout].size
         trunc_serr = serr.size < result[:stderr].size
+        message = if timed_out_after = result[:timed_out_after]?
+                    "Command timed out after #{timed_out_after.total_seconds}s and was killed."
+                  elsif save_as_error
+                    "Unable to save as files, sorry: #{save_as_error}"
+                  else
+                    "OK"
+                  end
+
         {
           RESPONSE_COMMAND => command,
           RESPONSE_OUTPUT  => {
@@ -404,7 +468,7 @@ module Enkaidu
               truncated: trunc_serr,
             },
           },
-          RESPONSE_MESSAGE => save_as_error ? "Unable to save as files, sorry: #{save_as_error}" : "OK",
+          RESPONSE_MESSAGE => message,
         }.to_json
       end
 

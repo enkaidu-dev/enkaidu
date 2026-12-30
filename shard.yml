@@ -29,7 +29,7 @@ dependencies:
     github: shpeckman/mime_map
   cordon:
     github: modelarmy/cordon.cr
-    version: 0.10.3
+    version: 0.10.5
   termify:
     github: nogginly/termify.cr
     version: 0.7.0

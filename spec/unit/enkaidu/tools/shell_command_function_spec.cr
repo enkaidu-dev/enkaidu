@@ -20,6 +20,20 @@ class ShellCommandTestFunction < Enkaidu::ShellCommandFunction
   end
 end
 
+class ShellCommandTimeoutTestFunction < ShellCommandTestFunction
+  def default_timeout : Time::Span
+    120.seconds
+  end
+
+  def command_timeouts : Hash(String, Time::Span?)
+    {
+      "make"      => 600.seconds,
+      "make test" => 1800.seconds,
+      "long_task" => nil,
+    } of String => Time::Span?
+  end
+end
+
 class ShellCommandTestRunner < Enkaidu::ShellCommandFunction::Runner
   def run_command(cmd)
     {exit_code: 0, stdout: "out", stderr: "err"}
@@ -154,5 +168,44 @@ Spectator.describe Enkaidu::ShellCommandFunction do
         expect(runner.network_access_allowed?("git status")).to be_false
       end
     end
-  end
+
+  describe "#timeout_for" do
+    it "defaults to 3600 seconds and clamps timeout_seconds to 3600 max" do
+      with_ollama_envs do
+        renderer = EnkaiduWiretapTestRenderer.new
+        options = EnkaiduWiretapTestOptions.new(renderer, "ollama")
+        runtime = Enkaidu::Runtime.new(options, renderer)
+        tool_context = Enkaidu::ToolContext.new(
+          renderer: renderer,
+          config: options.config,
+          session_manager: runtime.session_manager,
+          cordon_policy: runtime.cordon_policy,
+        )
+        func = ShellCommandTestFunction.new(tool_context)
+        expect(func.default_timeout).to eq(3600.seconds)
+        expect(func.timeout_for("anything")).to eq(3600.seconds)
+      end
+    end
+
+    it "resolves per-prefix timeouts using longest match and treats nil as no timeout" do
+      with_ollama_envs do
+        renderer = EnkaiduWiretapTestRenderer.new
+        options = EnkaiduWiretapTestOptions.new(renderer, "ollama")
+        runtime = Enkaidu::Runtime.new(options, renderer)
+        tool_context = Enkaidu::ToolContext.new(
+          renderer: renderer,
+          config: options.config,
+          session_manager: runtime.session_manager,
+          cordon_policy: runtime.cordon_policy,
+        )
+        func = ShellCommandTimeoutTestFunction.new(tool_context)
+        expect(func.timeout_for("make")).to eq(600.seconds)
+        expect(func.timeout_for("make test")).to eq(1800.seconds)
+        expect(func.timeout_for("make test --verbose")).to eq(1800.seconds)
+        expect(func.timeout_for("makedir foo")).to eq(120.seconds)
+        expect(func.timeout_for("long_task --flag")).to be_nil
+        expect(func.timeout_for("other")).to eq(120.seconds)
+      end
+    end
+  end  end
 end
